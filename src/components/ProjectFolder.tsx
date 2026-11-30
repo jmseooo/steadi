@@ -6,7 +6,7 @@ export type Project = {
   title: string;
   color: ProjectTone;
   experiences: number;
-  hours: number;
+  updated: string; // 스테디가 이 프로젝트에서 마지막으로 감지한 뒤 지난 시간 ("2시간")
   startedAt: string;
   href?: string; // 상세 화면이 있는 프로젝트만
 };
@@ -20,7 +20,7 @@ export default function ProjectFolder({ project }: { project: Project }) {
 
       <div className="flex flex-col gap-[2px] px-[10px] font-semibold">
         <span className="text-[15px] leading-[21px] text-ink-sub">
-          저장 경험 {project.experiences} · {project.hours}시간
+          저장 경험 {project.experiences} · {project.updated}
         </span>
         <span className="text-[13px] leading-[18.2px] text-disabled">{project.startedAt} ~</span>
       </div>

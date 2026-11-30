@@ -4,7 +4,7 @@ import type { ConnectedCardData, ExperienceCardData } from "@/components/project
 import { THEMES, type ProjectDetailData, type ProjectListItem } from "@/components/project-detail/data";
 import type { ProjectTone } from "@/components/projectColors";
 import type { ProjectStep } from "@/lib/model";
-import { ago, dotDate, UUID } from "./format";
+import { ago, agoShort, dotDate, UUID } from "./format";
 import type { Db } from "./session";
 
 /*
@@ -14,6 +14,7 @@ import type { Db } from "./session";
 
 type ProjectRow = {
   id: string;
+  created_at: string;
   name: string;
   color: ProjectTone;
   status: "진행 중" | "종료";
@@ -26,7 +27,7 @@ type ProjectRow = {
 type ExperienceRow = { project_id: string; text: string; source: string; created_at: string };
 type ConnectedRow = { title: string; tone: ProjectTone; art: number; project_ids: string[]; evidence_count: number; created_at: string };
 
-const PROJECT_COLS = "id, name, color, status, goal, started_at, steps, insight";
+const PROJECT_COLS = "id, created_at, name, color, status, goal, started_at, steps, insight";
 
 const toExperience = (row: ExperienceRow, tag: string): ExperienceCardData => ({
   tag,
@@ -38,19 +39,25 @@ const toExperience = (row: ExperienceRow, tag: string): ExperienceCardData => ({
 export async function listProjects({ supabase }: Db): Promise<ProjectListItem[]> {
   const [projects, cards] = await Promise.all([
     supabase.from("projects").select(PROJECT_COLS).order("created_at"),
-    supabase.from("experience_cards").select("project_id").eq("archived", false),
+    supabase.from("experience_cards").select("project_id, archived, created_at"),
   ]);
   if (projects.error) throw projects.error;
   if (cards.error) throw cards.error;
 
+  // 저장 경험 수는 보관한 카드를 빼고, 마지막 감지 시각은 보관한 카드도 포함한다
   const counts = new Map<string, number>();
-  for (const c of cards.data) counts.set(c.project_id, (counts.get(c.project_id) ?? 0) + 1);
+  const latest = new Map<string, string>();
+  for (const c of cards.data) {
+    if (!c.archived) counts.set(c.project_id, (counts.get(c.project_id) ?? 0) + 1);
+    if (c.created_at > (latest.get(c.project_id) ?? "")) latest.set(c.project_id, c.created_at);
+  }
 
   return (projects.data as ProjectRow[]).map((p) => ({
     title: p.name,
     color: p.color,
     experiences: counts.get(p.id) ?? 0,
-    hours: 0, // TODO: "N시간"이 무엇을 셀지 정해지면 채운다 (백로그)
+    // 스테디가 마지막으로 감지한 때 = 가장 최근 경험 카드. 아직 없으면 온보딩에서 프로젝트를 찾은 때
+    updated: agoShort(latest.get(p.id) ?? p.created_at),
     startedAt: dotDate(p.started_at),
     status: p.status,
     href: `/projects/${p.id}`,

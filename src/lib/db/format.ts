@@ -14,3 +14,6 @@ export function ago(iso: string | undefined, now = Date.now()): string {
   if (min < 60 * 24) return `${Math.floor(min / 60)}시간 전`;
   return `${Math.floor(min / 60 / 24)}일 전`;
 }
+
+/** 프로젝트 폴더용 짧은 꼴 (Figma "저장 경험 32 · 2시간"): "방금" · "5분" · "2시간" · "3일" */
+export const agoShort = (iso: string | undefined, now = Date.now()) => ago(iso, now).replace(" 전", "");
