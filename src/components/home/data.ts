@@ -1,5 +1,5 @@
 import type { ConnectedCardData } from "../project-detail/Cards";
-import type { ProjectColor } from "../projectColors";
+import type { ProjectColor, ProjectTone } from "../projectColors";
 import { STORIES, type Story } from "../growth/stories";
 
 // 홈 (Figma "홈 | 브리핑 받기 전" 100:2968)
@@ -45,7 +45,14 @@ export const BRIEFINGS: BriefingItem[] = USE_STORY_CARDS
   ? STORY_CARD_SLUGS.map((slug) => ({ card: STORIES[slug].connected, story: STORIES[slug], href: `/growth/connected/${slug}` }))
   : ORIGINAL_BRIEFING_CARDS.map((card) => ({ card, story: HOME_DEFAULT_STORY, href: "/growth/connected" }));
 
-export type Change = { id: string; project: ProjectColor; kind: string; title: string; desc: string; action: string };
+/** 홈이 쓰는 프로젝트 목록: 열쇠 → 이름·색. 가짜 데이터는 색 이름이 열쇠, DB는 프로젝트 id. 넣은 순서가 필터 칩 순서 */
+export type HomeProjects = Record<string, { name: string; tone: ProjectTone }>;
+
+export const HOME_PROJECTS: HomeProjects = Object.fromEntries(
+  (Object.entries(PROJECT_NAME) as [ProjectColor, string][]).map(([tone, name]) => [tone, { name, tone }]),
+);
+
+export type Change = { id: string; project: string; kind: string; title: string; desc: string; action: string };
 
 // 주요 변경 사항. "캠페인 타깃" 카드는 Figma 태그가 자기소개서였지만 내용·필터 개수(마케팅 공모전 2, 자기소개서 1)에 맞춰 마케팅 공모전으로
 export const CHANGES: Change[] = [
@@ -66,8 +73,8 @@ export const SOURCE_NAME: Record<Source, string> = {
   drive: "Google Drive",
 };
 
-// 스테디 히스토리: time이 없으면 진행 중
-export type HistoryItem = { source: Source; project: ProjectColor; text: string; time?: string };
+// 스테디 히스토리: time이 없으면 진행 중. project가 없으면 프로젝트와 상관없는 기록
+export type HistoryItem = { id?: string; source: Source; project?: string; text: string; time?: string };
 
 export const HISTORY: HistoryItem[] = [
   { source: "kakao", project: "blue", text: "팀 대화방의 새 메시지에서 공연 준비 논의를 확인하고 있어요." },

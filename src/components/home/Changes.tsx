@@ -2,24 +2,23 @@
 
 import { useState, type CSSProperties, type ReactNode } from "react";
 import FilterChips from "../FilterChips";
-import { PROJECT_COLORS, type ProjectColor } from "../projectColors";
-import type { Change } from "./data";
+import { toneColors } from "../projectColors";
+import type { Change, HomeProjects } from "./data";
 
 // 주요 변경 사항 (Figma 100:2970): 프로젝트 필터 + 237×237 카드 3열. X를 누르면 카드를 닫고 개수도 줄어든다
-const ORDER: ProjectColor[] = ["pink", "orange", "blue"];
 const CLOSE_MS = 220;
 
-export default function Changes({ changes, projectNames }: { changes: Change[]; projectNames: Record<ProjectColor, string> }) {
+export default function Changes({ changes, projects: all }: { changes: Change[]; projects: HomeProjects }) {
   const [items, setItems] = useState(changes);
   const [closing, setClosing] = useState<string[]>([]);
-  const [filter, setFilter] = useState<ProjectColor | "all">("all");
+  const [filter, setFilter] = useState<string>("all");
 
   // 칩 글자에 남은 개수를 붙인다. 0개가 된 프로젝트 칩은 숨기고, 보던 필터면 전체로
-  const count = (p: ProjectColor) => items.filter((c) => c.project === p).length;
-  const projects = ORDER.filter((p) => count(p) > 0);
+  const count = (p: string) => items.filter((c) => c.project === p).length;
+  const projects = Object.keys(all).filter((p) => count(p) > 0);
   const current = filter !== "all" && count(filter) === 0 ? "all" : filter;
-  const labels = [`전체 ${items.length}`, ...projects.map((p) => `${projectNames[p]} ${count(p)}`)];
-  const keys: (ProjectColor | "all")[] = ["all", ...projects];
+  const labels = [`전체 ${items.length}`, ...projects.map((p) => `${all[p].name} ${count(p)}`)];
+  const keys = ["all", ...projects];
 
   const close = (id: string) => {
     setClosing((c) => [...c, id]);
@@ -51,7 +50,7 @@ export default function Changes({ changes, projectNames }: { changes: Change[]; 
               className="transition-[opacity,scale] ease-out"
               style={{ transitionDuration: `${CLOSE_MS}ms`, ...(closing.includes(c.id) && { opacity: 0, scale: 0.94 }) }}
             >
-              <ChangeCard change={c} projectName={projectNames[c.project]} onClose={() => close(c.id)} />
+              <ChangeCard change={c} project={all[c.project]} onClose={() => close(c.id)} />
             </li>
           ))}
         </ul>
@@ -72,12 +71,12 @@ export const Chip = ({ className = "", style, children }: { className?: string; 
   </span>
 );
 
-function ChangeCard({ change, projectName, onClose }: { change: Change; projectName: string; onClose: () => void }) {
-  const color = PROJECT_COLORS[change.project];
+function ChangeCard({ change, project, onClose }: { change: Change; project: HomeProjects[string]; onClose: () => void }) {
+  const color = toneColors(project.tone);
   return (
     <article className="relative h-[237px] rounded-[24px] bg-white">
       <div className="absolute top-[20px] left-[20px] flex gap-[5px]">
-        <Chip style={{ background: color.tagBg, color: color.tagText }}>{projectName}</Chip>
+        <Chip style={{ background: color.tagBg, color: color.tagText }}>{project.name}</Chip>
         <Chip className="bg-canvas text-ink-muted">{change.kind}</Chip>
       </div>
 

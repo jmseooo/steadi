@@ -17,3 +17,10 @@ export function ago(iso: string | undefined, now = Date.now()): string {
 
 /** 프로젝트 폴더용 짧은 꼴 (Figma "저장 경험 32 · 2시간"): "방금" · "5분" · "2시간" · "3일" */
 export const agoShort = (iso: string | undefined, now = Date.now()) => ago(iso, now).replace(" 전", "");
+
+/** 히스토리 시각: 오늘이면 "11:00", 아니면 "11.27" (한국 시간) */
+export function clock(iso: string, now = Date.now()): string {
+  const kst = (t: number) => new Date(t + 9 * 3600_000).toISOString();
+  const [day, at] = [kst(now).slice(0, 10), kst(new Date(iso).getTime())];
+  return at.slice(0, 10) === day ? at.slice(11, 16) : `${Number(at.slice(5, 7))}.${at.slice(8, 10)}`;
+}

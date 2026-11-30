@@ -3,14 +3,14 @@
 import Image from "next/image";
 import { useState } from "react";
 import FilterChips from "../FilterChips";
-import { PROJECT_COLORS, type ProjectColor } from "../projectColors";
+import { toneColors } from "../projectColors";
 import { Chip } from "./Changes";
-import { SOURCE_NAME, type HistoryItem, type Source } from "./data";
+import { SOURCE_NAME, type HistoryItem, type HomeProjects, type Source } from "./data";
 
 // 스테디 히스토리 (Figma 100:3093): 450×484 흰 패널 안 목록을 스크롤, 아래 50px은 흰색으로 흐려진다
 const FILTERS = ["전체", "진행중", "완료"] as const;
 
-export default function History({ history, projectNames }: { history: HistoryItem[]; projectNames: Record<ProjectColor, string> }) {
+export default function History({ history, projects }: { history: HistoryItem[]; projects: HomeProjects }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("전체");
   const items = history.filter((h) => filter === "전체" || (filter === "완료") === Boolean(h.time));
 
@@ -31,9 +31,10 @@ export default function History({ history, projectNames }: { history: HistoryIte
       <div className="relative h-[484px] overflow-hidden rounded-[28px] bg-white">
         <ul className="flex h-full flex-col gap-[20px] overflow-y-auto px-[25px] pt-[22px] pb-[50px] [scrollbar-width:none]">
           {items.map((h) => {
-            const color = PROJECT_COLORS[h.project];
+            const project = h.project ? projects[h.project] : undefined;
+            const color = project ? toneColors(project.tone) : { tagBg: "var(--color-canvas)", tagText: "var(--color-ink-muted)" };
             return (
-              <li key={h.text} className="flex items-center gap-[16px]">
+              <li key={h.id ?? h.text} className="flex items-center gap-[16px]">
                 <SourceIcon source={h.source} />
                 <div className="flex min-w-0 flex-col gap-[5px]">
                   <div className="flex gap-[8px]">
@@ -48,8 +49,12 @@ export default function History({ history, projectNames }: { history: HistoryIte
                     )}
                     <Chip style={{ background: color.tagBg, color: color.tagText }}>
                       <span>{SOURCE_NAME[h.source]}</span>
-                      <span>·</span>
-                      <span>{projectNames[h.project]}</span>
+                      {project && (
+                        <>
+                          <span>·</span>
+                          <span>{project.name}</span>
+                        </>
+                      )}
                     </Chip>
                   </div>
                   <p className="text-[14px] leading-[18.9px] font-semibold text-ink-sub">{h.text}</p>
