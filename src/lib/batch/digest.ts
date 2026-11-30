@@ -227,12 +227,13 @@ export async function digestUser(db: AdminClient, userId: string, opts: { gapMs?
   const gap = opts.gapMs ?? GAP_MS;
   const assigned = await assignBySource(db, userId);
 
-  const [{ data: profile }, { data: projects }] = await Promise.all([
+  const [{ data: profile }, { data: consents }, { data: projects }] = await Promise.all([
     db.from("profiles").select("name").eq("user_id", userId).maybeSingle(),
+    db.from("consents").select("my_name").eq("user_id", userId).is("revoked_at", null).not("my_name", "is", null),
     db.from("projects").select("id, name, goal, steps").eq("user_id", userId).eq("status", "진행 중").order("created_at"),
   ]);
-  // 대화방 속 내 이름. 지금은 프로필 이름만 — 카톡 이름이 다르면 카드가 버려진다 (백로그: 온보딩에서 받기)
-  const me = profile?.name ? [profile.name] : [];
+  // 대화방 속 내 이름: 업로드할 때 대화방마다 고른 이름(consents.my_name) + 프로필 이름
+  const me = [...new Set([profile?.name, ...(consents ?? []).map((c) => c.my_name)].filter((n): n is string => !!n))];
 
   const results: DigestResult[] = [];
   let called = false;

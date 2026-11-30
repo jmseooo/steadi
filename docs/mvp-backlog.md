@@ -64,9 +64,12 @@
 - [ ] 임베딩(`gemini-embedding-001`, 768차원)으로 비슷한 경험 카드 찾기 → 연결된 경험 + 제안 카드
 - [x] AI 결과 DB 저장 — `src/lib/batch/digest.ts` `digestUser`: 새 기록을 같은 대화방·페이지의 프로젝트로 배정 → 프로젝트마다 안 읽은 기록(최대 300개) → `digestProject` → 경험 카드·피드백·변경 사항 넣기, 타임라인·인사이트 바꾸기, 히스토리 한 줄 → 마지막에 기록 읽음 표시. Gemini가 바쁘면 그 프로젝트만 건너뛰고 다음 날 다시 (읽음 표시를 안 해서). 밴드 시험 대화 23개 → 카드 5·피드백 1·변경 2, 두 번째 실행은 할 일 없음 확인 (가짜 DB)
 - [ ] 실제 DB로 `digestUser` 돌려 보기 — `SUPABASE_SECRET_KEY` 필요 (제나 발급)
-- [ ] 대화방 속 내 이름: 지금은 프로필 이름만 "나"로 본다 → 카톡 이름이 다르면 경험 카드가 다 버려진다. 카톡 파일 올릴 때 "이 대화방에서 내 이름" 고르기 (제나 업로드 화면 + 민서 저장 칸)
+- [x] 대화방 속 내 이름 저장 칸 `consents.my_name` (`003_consent_my_name.sql`) + 배치가 그 이름을 "나"로 씀. 화면은 다현(#3), 저장은 제나(#4)
+- [ ] `003_consent_my_name.sql` Supabase에서 실행
 - [ ] 저장 도중 실패하면 일부 카드가 이미 들어간 채 다음 날 다시 만들어질 수 있음 → 사용자가 늘면 한 번에 저장하는 DB 함수로
-- [ ] 새벽 배치 (Vercel Cron 하루 1회): `/api/cron/…`에서 사용자마다 `digestUser`, 노션 다시 읽기 포함
+- [x] 새벽 배치 실행 틀 — GitHub Actions 예약 실행(`.github/workflows/nightly.yml`, 한국 새벽 3시쯤) → `scripts/batch/nightly.mts` → `runNightly`(`src/lib/batch/nightly.ts`). Vercel Cron은 운영(production) 배포에서만 돌아서 미리보기만 쓰는 MVP에는 못 씀. 50분 넘으면 남은 사용자는 내일, 로그엔 숫자만 (공개 레포)
+- [ ] 예약 실행 켜기: GitHub은 **기본 브랜치(main)에 있는** 워크플로만 예약 실행한다 → `nightly.yml`을 main에도 넣기 (민서 확인 필요) + 레포 Secrets 3개(`NEXT_PUBLIC_APP_SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `GEMINI_API_KEY`)
+- [ ] 새벽 배치에 노션 다시 읽기·토큰 갱신 추가
 
 ## 나누는 원칙
 
@@ -110,6 +113,7 @@
 - [ ] 🟡 ② 카톡 대화 파일 파서를 `src/`로 옮기기 (`scripts/ai/digest.mjs`의 `parseKakao`에서 시작) + 아이폰·안드로이드 내보내기 형식 지원
 - [ ] 🟡 ② 카톡 파일 업로드 → 파서 → 민서의 저장 함수로 `raw_records`에 넣기
 - [ ] 🟡 ② AI 분석 동의: 화면에서 고른 대화방을 `consents`에 저장, 동의 안 한 기록은 분석에서 빼기
+  - [ ] 대화방 속 내 이름도 `my_name`에 저장 (#4)
 
 ## 윤진 (AI 대화 · 사진 · 캘린더)
 
@@ -127,6 +131,7 @@
 - [ ] 🟢 문구: "83% 확신" → "근거 기록 N개" (`project-detail/Cards.tsx`), 온보딩 "기기에서 찾기" → 직접 골라 연결 (`onboarding/data.ts`), 히스토리 "확인하고 있어요"·"진행중" → 끝난 작업 기록 (`home/History.tsx`)
 - [ ] 🟡 ③ 아직 데이터 함수를 안 거치는 화면 옮기기: 알림(`Notifications.tsx`), 프로필(`Profile.tsx`), 경험 카드 자세히 보기 본문(`ExperienceModal.tsx`) — `src/lib/data.ts`의 기존 함수들을 본보기로
 - [ ] 🟡 ② AI 분석 동의 화면, 카톡 파일 업로드 화면 (저장은 제나와 맞추기)
+  - [ ] "이 대화방에서 나는 누구인가요?" 디자인·화면 (#3)
 - [ ] 🟡 ② 온보딩 연결 화면: 서비스 목록에서 연결 버튼 직접 누르기, 연결 진행 상황·"끝나면 알려드릴게요"
 - [ ] 🟡 빈 화면·로딩·오류 (프로젝트·카드·피드백이 없거나 AI가 아직 안 돌았을 때)
 - [ ] 🟡 로그아웃·회원 탈퇴 확인 창, 타임라인 단계 직접 고치기, "참석 여부 답하기" → 답장 초안 복사 창

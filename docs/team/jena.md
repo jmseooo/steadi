@@ -99,5 +99,6 @@ git 명령은 외울 필요 없다. `steadi` 폴더에서 `claude`를 실행하�
    - 쓸 것: `src/lib/records.ts`의 `saveRawRecords(기록 목록)` — 서버(서버 액션)에서 부른다. 입력은 `src/lib/model.ts`의 `NewRawRecord` 모양. 결과 `{ saved, skipped, updated }`로 "120개 저장, 3개는 이미 있음"을 보여 줄 수 있다
    - 파서 결과도 처음부터 `NewRawRecord[]` 모양으로 만들면 바로 넘길 수 있다 (2번)
 6. 🟡 AI 분석 동의: 고른 대화방을 `consents`에 저장, 동의 안 한 기록은 분석에서 빼기 — **"schema.sql 실행"** 이후. 동의 화면은 다현과 맞추기
+   - 대화방마다 사용자가 고른 "이 방에서 내 이름"도 같은 줄 `my_name`에 저장 (이슈 #4, 칸은 `supabase/mvp/003_consent_my_name.sql`)
 
 예상 시간: 15~27시간
