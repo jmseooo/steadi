@@ -80,7 +80,11 @@
 - [x] 🔴 ② Notion 연동 코드 — 공개 통합 "Steadi" 등록(읽기 전용), `/api/notion/connect` → 콜백 → 토큰 저장(`save_connection`, `002_save_connection.sql` 실행됨) → 고른 페이지 읽기 → `saveRawRecords`
 - [ ] 노션 연결 실제로 해 보기 (로그인이 돼야 함 — 카카오·구글 또는 시험용 로그인)
 - [ ] 노션 다시 읽기(새벽 배치)와 토큰 갱신 — 배치 만들 때
-- [ ] 🔴 ③ 데이터 함수(`src/lib/data.ts`)를 Supabase 조회로 바꾸는 구조 + Project부터 연결
+- [x] 🔴 ③ 데이터 함수(`src/lib/data.ts`)를 Supabase 조회로 바꾸는 구조 + Project부터 연결 — 로그인했으면 DB, 아니면 가짜 데이터(시연). 조회·변환은 `src/lib/db/`(`session.ts` `dbSession`, `projects.ts`, `format.ts`). 프로젝트 목록·상세 연결
+- [ ] 실제 DB에 시험 프로젝트·경험 카드를 넣고 로그인 상태로 프로젝트 화면 확인 (로그인 켜진 뒤)
+- [ ] 나머지 데이터 함수 DB 연결: 홈(변경 사항·히스토리·브리핑), 커넥션(피드백), 성장(연결된 경험·이야기·제안)
+- [ ] ❓ 프로젝트 폴더 "저장 경험 N · **N시간**"의 시간이 무엇인지 정하기 (지금 DB 화면에서는 0) — 디자인 판단
+- [ ] 다현: DB에서 온 프로젝트·카드가 0개일 때 빈 화면 (프로젝트 상세 묶음)
 - [x] 🔴 ③ 프로젝트 묶기·온보딩 목표 대화 Gemini 호출 — `src/lib/ai/` (`gemini.ts` 공통·재시도, `group.ts` `groupProjects`, `goal.ts` `askGoal`·`reflectGoal`). 섞인 시험 기록 31개 → 프로젝트 3개, 잡담 제외 확인
 - [ ] 온보딩 화면에 연결: 연동 끝 → 기록 읽기 → `groupProjects` → `projects`에 저장 → 목표 대화 (다현 온보딩 연결 화면과 맞추기)
 - [ ] 🔴 ④ 새벽 배치, 임베딩, 연결된 경험

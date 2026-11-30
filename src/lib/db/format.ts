@@ -1,0 +1,16 @@
+/** DB 값 → 화면 글자. 시간은 한국 시간 기준 */
+
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** "2026-09-01" → "2026.09.01" */
+export const dotDate = (date: string) => date.slice(0, 10).replaceAll("-", ".");
+
+/** "방금" · "5분 전" · "2시간 전" · "3일 전". 값이 없으면 빈 글자 */
+export function ago(iso: string | undefined, now = Date.now()): string {
+  if (!iso) return "";
+  const min = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
+  if (min < 1) return "방금";
+  if (min < 60) return `${min}분 전`;
+  if (min < 60 * 24) return `${Math.floor(min / 60)}시간 전`;
+  return `${Math.floor(min / 60 / 24)}일 전`;
+}
