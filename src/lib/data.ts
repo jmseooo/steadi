@@ -1,11 +1,12 @@
 import type { ConnectionData } from "@/components/connectionData";
-import { DETAIL, DOTS, FEEDBACKS, PROJECTS as CONNECTION_PROJECTS } from "@/components/connectionData";
+import { DOTS, FEEDBACKS, PROJECTS as CONNECTION_PROJECTS } from "@/components/connectionData";
 import { GROWTH_CARDS, type GrowthCard } from "@/components/growth/growthCards";
 import { MOMENTS, momentCards, type Moment } from "@/components/growth/moments";
 import { DEFAULT_STORY, STORIES, storySlugFor, SUGGESTIONS, type Story, type Suggestion } from "@/components/growth/stories";
 import { BRIEFINGS, CHANGES, HISTORY, HOME_PROJECTS, type BriefingItem, type Change, type HistoryItem, type HomeProjects } from "@/components/home/data";
 import type { ConnectedCardData } from "@/components/project-detail/Cards";
 import { PROJECT_DETAILS, PROJECT_LIST, type ProjectDetailData, type ProjectListItem } from "@/components/project-detail/data";
+import { readConnection } from "@/lib/db/connection";
 import { readHome } from "@/lib/db/home";
 import { listProjects, readProject } from "@/lib/db/projects";
 import { dbSession } from "@/lib/db/session";
@@ -14,7 +15,7 @@ import { dbSession } from "@/lib/db/session";
  * 화면이 데이터를 받는 유일한 입구. 각 화면의 page.tsx가 여기 함수를 불러 화면 컴포넌트에 넘긴다.
  * 로그인했으면 DB(lib/db/)를 읽고, 아니면 components/ 아래 가짜 데이터(전시 시연)를 돌려준다.
  * 함수 속만 Supabase 조회로 바꾸고(DB 줄 → 화면 타입 변환은 lib/db/) 화면 코드는 건드리지 않는다.
- * DB로 옮긴 것: 프로젝트 목록·상세, 홈(변경 사항·히스토리. 브리핑은 성장과 같이). 나머지는 아직 가짜 데이터
+ * DB로 옮긴 것: 프로젝트 목록·상세, 홈(변경 사항·히스토리. 브리핑은 성장과 같이), 커넥션(피드백). 나머지는 아직 가짜 데이터
  * 아직 여기로 안 옮긴 것: GNB의 알림·프로필, 온보딩, 경험 카드 자세히 보기 본문, 성장 그림 미리 받기(GrowthPreload)
  */
 
@@ -91,5 +92,7 @@ export async function getSuggestions(): Promise<Suggestion[]> {
 // ─── 커넥션 ───
 
 export async function getConnectionData(): Promise<ConnectionData> {
-  return { projects: CONNECTION_PROJECTS, feedbacks: FEEDBACKS, dots: DOTS, detail: DETAIL };
+  const db = await dbSession();
+  if (db) return readConnection(db);
+  return { projects: CONNECTION_PROJECTS, feedbacks: FEEDBACKS, dots: DOTS, today: "2026-10-27" };
 }

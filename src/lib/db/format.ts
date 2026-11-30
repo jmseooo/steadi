@@ -24,3 +24,17 @@ export function clock(iso: string, now = Date.now()): string {
   const [day, at] = [kst(now).slice(0, 10), kst(new Date(iso).getTime())];
   return at.slice(0, 10) === day ? at.slice(11, 16) : `${Number(at.slice(5, 7))}.${at.slice(8, 10)}`;
 }
+
+const DAYS = "일월화수목금토";
+/** 한국 시간으로 나눈 날짜 조각 */
+export function kstParts(iso: string | number) {
+  const d = new Date(new Date(iso).getTime() + 9 * 3600_000);
+  const [y, m, day] = [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()];
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    key: `${y}-${m}-${day}`, // 커넥션 달력 열쇠 (앞 0 없음)
+    short: `${String(y).slice(2)}.${pad(m)}.${pad(day)} (${DAYS[d.getUTCDay()]})`, // "26.10.27 (화)"
+    md: `${pad(m)}.${pad(day)}(${DAYS[d.getUTCDay()]})`, // "10.27(화)"
+    hm: `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`, // "18:00"
+  };
+}

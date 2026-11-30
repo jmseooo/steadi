@@ -8,14 +8,13 @@ import FeedbackDetail from "./FeedbackDetail";
 import FilterChips from "./FilterChips";
 import { toneColors, type ProjectTone } from "./projectColors";
 
-// 목업 기준 오늘 날짜
-const TODAY = new Date(2026, 9, 27);
-
 export default function ConnectionHome({ data }: { data: ConnectionData }) {
-  const { projects, feedbacks: all, dots: allDots, detail } = data;
+  const { projects, feedbacks: all, dots: allDots } = data;
+  const [y, m, d] = data.today.split("-").map(Number);
+  const [today] = useState(() => new Date(y, m - 1, d));
   const filters = ["전체", ...Object.keys(projects)];
   const [filter, setFilter] = useState("전체");
-  const [selected, setSelected] = useState(TODAY);
+  const [selected, setSelected] = useState(today);
   const [opened, setOpened] = useState<Feedback | null>(null);
   const close = useCallback(() => setOpened(null), []);
   // 선택한 날짜 + 프로젝트 필터에 맞는 피드백만
@@ -49,7 +48,7 @@ export default function ConnectionHome({ data }: { data: ConnectionData }) {
         </div>
 
         <div className="flex gap-[20px] max-lg:flex-col max-lg:items-center">
-          <FeedbackCalendar dots={dots} today={TODAY} selected={selected} onSelect={setSelected} />
+          <FeedbackCalendar dots={dots} today={today} selected={selected} onSelect={setSelected} />
 
           {feedbacks.length > 0 ? (
             <ul className="flex min-w-0 flex-1 flex-col gap-[12px] max-lg:w-full">
@@ -74,7 +73,7 @@ export default function ConnectionHome({ data }: { data: ConnectionData }) {
           {/* Figma: 피드백 목록 왼쪽 끝(본문 기준 470px)에서 시작해 오른쪽으로 70px 넘어가는 800×650 패널 */}
           <div className="z-20 lg:absolute lg:top-0 lg:left-[470px] max-lg:fixed max-lg:inset-x-5 max-lg:top-[80px] max-lg:flex max-lg:justify-center">
             <FeedbackDetail
-              data={{ ...detail, project: opened.project, color: projects[opened.project] }}
+              data={{ ...opened.detail, project: opened.project, color: projects[opened.project] }}
               onClose={close}
             />
           </div>
