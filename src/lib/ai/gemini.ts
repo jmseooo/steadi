@@ -58,3 +58,46 @@ export async function generateJson<T>(opts: {
 export const S = (description = "") => ({ type: "STRING", description });
 export const ARR = (items: Schema) => ({ type: "ARRAY", items });
 export const OBJ = (properties: Record<string, Schema>, required = Object.keys(properties)) => ({ type: "OBJECT", properties, required });
+
+export const EMBED_MODEL = "gemini-embedding-001";
+export const EMBED_DIM = 768; // DB experience_cards.embedding vector(768)
+
+/** 글 여러 개를 벡터로 (비슷한 경험 찾기용). 한 번에 최대 100개 */
+export async function embedTexts(texts: string[], waits = [5, 15, 45]): Promise<number[][]> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error("GEMINI_API_KEY가 없어요 (.env.local)");
+  if (!texts.length) return [];
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(`${API}/${EMBED_MODEL}:batchEmbedContents`, {
+      method: "POST",
+      headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        requests: texts.map((text) => ({
+          model: `models/${EMBED_MODEL}`,
+          content: { parts: [{ text }] },
+          taskType: "SEMANTIC_SIMILARITY",
+          outputDimensionality: EMBED_DIM,
+        })),
+      }),
+    });
+    if ((res.status === 503 || res.status === 429) && attempt < waits.length) {
+      await new Promise((r) => setTimeout(r, waits[attempt] * 1000));
+      continue;
+    }
+    if (res.status === 503 || res.status === 429) throw new GeminiBusyError(res.status);
+    const body = await res.json();
+    if (!res.ok) throw new Error(`Gemini 임베딩 실패 ${res.status}: ${body.error?.message ?? ""}`);
+    return (body.embeddings as { values: number[] }[]).map((e) => e.values);
+  }
+}
+
+/** 두 벡터가 얼마나 비슷한지 (-1 ~ 1) */
+export function cosine(a: number[], b: number[]) {
+  let dot = 0, na = 0, nb = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    na += a[i] * a[i];
+    nb += b[i] * b[i];
+  }
+  return na && nb ? dot / Math.sqrt(na * nb) : 0;
+}
