@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
  *
  *   http://localhost:3120/api/dev/login?next=/        → 익명 사용자로 로그인 후 next로
  *   http://localhost:3120/api/dev/login?logout=1      → 로그아웃
+ *   http://localhost:3120/api/dev/login?logout=1&next=/dev/onboarding → 새 익명 사용자로 바꿔 next로
  */
 export async function GET(request: NextRequest) {
   if (process.env.NODE_ENV !== "development") return new NextResponse(null, { status: 404 });
@@ -17,6 +18,9 @@ export async function GET(request: NextRequest) {
 
   if (searchParams.get("logout")) {
     await supabase.auth.signOut();
+    // ?logout=1&next=/dev/onboarding → 로그아웃 뒤 새 익명 사용자로 다시 로그인 (빈 계정에서 온보딩 시험)
+    const next = searchParams.get("next");
+    if (next) return NextResponse.redirect(new URL(`/api/dev/login?next=${encodeURIComponent(next)}`, origin));
     return NextResponse.redirect(new URL("/onboarding", origin));
   }
 
