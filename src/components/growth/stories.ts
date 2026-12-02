@@ -18,6 +18,8 @@ export type Story = {
   common: string[]; // 공통점
   pattern: { lead?: string; highlight: string; note: string }; // "서로 다른 상황에서도 반복적으로 나타난 것은" 다음 줄, 아래 회색 설명 첫 줄
   save: string; // 저장 안내 가운데 줄
+  id?: string; // DB 이야기만: 연결된 경험 id ("성장의 순간으로 저장"에 씀)
+  saved?: boolean; // DB 이야기만: 이미 성장의 순간으로 저장했는지
 };
 
 const m = (card: ExperienceCardData): StoryEntry => ({ card, tone: "pink" });

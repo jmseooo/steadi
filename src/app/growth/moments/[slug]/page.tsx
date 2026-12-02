@@ -1,11 +1,13 @@
 import { notFound } from "next/navigation";
 import MomentDetail from "@/components/growth/MomentDetail";
-import { getMoment, getMoments } from "@/lib/data";
+import { MOMENTS } from "@/components/growth/moments";
+import { getMoment } from "@/lib/data";
 
 export const dynamicParams = false;
 
-export async function generateStaticParams() {
-  return (await getMoments()).map((m) => ({ slug: m.slug }));
+// 카테고리 5개는 고정 (로그인 여부와 상관없이 같은 주소)
+export function generateStaticParams() {
+  return MOMENTS.map((m) => ({ slug: m.slug }));
 }
 
 export default async function MomentPage({ params }: PageProps<"/growth/moments/[slug]">) {

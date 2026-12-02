@@ -7,6 +7,7 @@ import { BRIEFINGS, CHANGES, HISTORY, HOME_PROJECTS, type BriefingItem, type Cha
 import type { ConnectedCardData } from "@/components/project-detail/Cards";
 import { PROJECT_DETAILS, PROJECT_LIST, type ProjectDetailData, type ProjectListItem } from "@/components/project-detail/data";
 import { readConnection } from "@/lib/db/connection";
+import { readBriefings, readCallName, readGrowthCards, readMoment, readMoments, readStory } from "@/lib/db/growth";
 import { readHome } from "@/lib/db/home";
 import { listProjects, readProject } from "@/lib/db/projects";
 import { dbSession } from "@/lib/db/session";
@@ -15,7 +16,7 @@ import { dbSession } from "@/lib/db/session";
  * 화면이 데이터를 받는 유일한 입구. 각 화면의 page.tsx가 여기 함수를 불러 화면 컴포넌트에 넘긴다.
  * 로그인했으면 DB(lib/db/)를 읽고, 아니면 components/ 아래 가짜 데이터(전시 시연)를 돌려준다.
  * 함수 속만 Supabase 조회로 바꾸고(DB 줄 → 화면 타입 변환은 lib/db/) 화면 코드는 건드리지 않는다.
- * DB로 옮긴 것: 프로젝트 목록·상세, 홈(변경 사항·히스토리. 브리핑은 성장과 같이), 커넥션(피드백). 나머지는 아직 가짜 데이터
+ * DB로 옮긴 것: 프로젝트 목록·상세, 홈(브리핑·변경 사항·히스토리), 성장(연결된 경험·이야기·제안·성장의 순간), 커넥션(피드백)
  * 아직 여기로 안 옮긴 것: GNB의 알림·프로필, 온보딩, 경험 카드 자세히 보기 본문, 성장 그림 미리 받기(GrowthPreload)
  */
 
@@ -29,6 +30,7 @@ const withStoryHref = <T extends ConnectedCardData>(card: T): T => {
 
 export type HomeData = {
   briefings: BriefingItem[];
+  name: string; // 브리핑 "○○님의 경험 사이에서" (없으면 "내 경험 사이에서")
   changes: Change[];
   history: HistoryItem[];
   projects: HomeProjects; // 변경 사항·히스토리의 project 열쇠 → 이름·색
@@ -36,8 +38,11 @@ export type HomeData = {
 
 export async function getHomeData(): Promise<HomeData> {
   const db = await dbSession();
-  if (db) return { briefings: [], ...(await readHome(db)) };
-  return { briefings: BRIEFINGS, changes: CHANGES, history: HISTORY, projects: HOME_PROJECTS };
+  if (db) {
+    const [briefings, name, home] = await Promise.all([readBriefings(db), readCallName(db), readHome(db)]);
+    return { briefings, name, ...home };
+  }
+  return { briefings: BRIEFINGS, name: "다은", changes: CHANGES, history: HISTORY, projects: HOME_PROJECTS };
 }
 
 // ─── 프로젝트 ───
@@ -58,21 +63,28 @@ export async function getProjectDetail(id: string): Promise<ProjectDetailData | 
 // ─── 성장 ───
 
 export async function getGrowthCards(): Promise<GrowthCard[]> {
-  return GROWTH_CARDS.map(withStoryHref);
+  const db = await dbSession();
+  return db ? readGrowthCards(db) : GROWTH_CARDS.map(withStoryHref);
 }
 
 export async function getMoments(): Promise<Moment[]> {
-  return MOMENTS;
+  const db = await dbSession();
+  return db ? readMoments(db) : MOMENTS;
 }
 
 export async function getMoment(slug: string): Promise<{ moment: Moment; cards: ConnectedCardData[] } | undefined> {
+  const db = await dbSession();
+  if (db) return readMoment(db, slug);
   const moment = MOMENTS.find((m) => m.slug === slug);
   return moment && { moment, cards: momentCards(moment) };
 }
 
-/** 연결된 경험 이야기 */
-export async function getStory(slug: string): Promise<Story | undefined> {
-  return STORIES[slug];
+/** 연결된 경험 이야기와 끝에 보여 줄 제안 카드. 시연은 이야기 이름(slug), DB는 연결된 경험 id */
+export async function getStory(slug: string): Promise<{ story: Story; suggestions: Suggestion[] } | undefined> {
+  const db = await dbSession();
+  if (db) return readStory(db, slug);
+  const story = STORIES[slug];
+  return story && { story, suggestions: SUGGESTIONS };
 }
 
 /** 이야기가 없는 카드가 여는 기본 이야기 (/growth/connected) */
@@ -80,11 +92,12 @@ export async function getDefaultStory(): Promise<Story> {
   return DEFAULT_STORY;
 }
 
+/** 미리 만들어 둘 시연 이야기 주소 (DB 이야기는 들어올 때 만든다) */
 export async function getStorySlugs(): Promise<string[]> {
   return Object.keys(STORIES);
 }
 
-/** 이야기 끝에 보여 줄 제안 카드 */
+/** 기본 이야기(/growth/connected) 끝에 보여 줄 제안 카드 */
 export async function getSuggestions(): Promise<Suggestion[]> {
   return SUGGESTIONS;
 }

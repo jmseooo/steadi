@@ -124,7 +124,15 @@ function subscribeTab(onChange: () => void) {
   };
 }
 
-export default function GrowthHome({ cards, moments }: { cards: GrowthCard[]; moments: Moment[] }) {
+export default function GrowthHome({
+  cards,
+  moments,
+  projectCount,
+}: {
+  cards: GrowthCard[];
+  moments: Moment[];
+  projectCount: number;
+}) {
   const n = cards.length;
   // 위 칩: 연결된 경험(카드 바퀴) · 성장의 순간(카테고리 카드, Figma 150:2171)
   const momentTotal = moments.reduce((sum, m) => sum + m.cards.length, 0);
@@ -175,7 +183,12 @@ export default function GrowthHome({ cards, moments }: { cards: GrowthCard[]; mo
   const active = cards[wrap(index)];
 
   // 연결된 경험: 카드 바퀴 + 아래 제목·화살표·자세히 보기·보관함
-  const carousel = (
+  // 아직 연결된 경험이 없는 로그인 사용자: 임시 문구 (빈 화면 디자인은 다현 — docs/team/dahyun.md #5)
+  const carousel = !active ? (
+    <p className="absolute top-[360px] left-0 w-[1440px] text-center text-[18px] leading-[28.8px] font-semibold text-ink-muted">
+      아직 연결된 경험이 없어요. 서로 다른 프로젝트에서 비슷한 경험이 쌓이면 새벽에 찾아 드릴게요.
+    </p>
+  ) : (
     <>
       {/* 카드 바퀴: 가운데에서 가까운 카드가 위로 */}
       {cards.map((card, i) => {
@@ -282,7 +295,7 @@ export default function GrowthHome({ cards, moments }: { cards: GrowthCard[]; mo
       <div className="absolute top-[100px] left-0 z-20 flex w-[1440px] flex-col items-center gap-[18px]">
         <div className="flex flex-col items-center gap-[5px]">
           <h1 className="text-[24px] leading-[33.6px] font-bold">내 경험</h1>
-          <p className="text-[14px] leading-[19.6px] font-semibold text-ink-muted">4개의 프로젝트에서 모인 나의 경험</p>
+          <p className="text-[14px] leading-[19.6px] font-semibold text-ink-muted">{projectCount}개의 프로젝트에서 모인 나의 경험</p>
         </div>
         <FilterChips items={TABS} value={TABS[tab === "moments" ? 1 : 0]} onChange={changeTab} />
       </div>

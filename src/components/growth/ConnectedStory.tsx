@@ -5,6 +5,7 @@ import Breadcrumb from "../Breadcrumb";
 import { blurredDisk } from "../blurredDisk";
 import Stage from "./Stage";
 import SuggestionCards from "./SuggestionCards";
+import { saveAsMoment } from "@/lib/growth/actions";
 import { ConnectedCard, ExperienceCard } from "../project-detail/Cards";
 import type { ProjectTone } from "../projectColors";
 import type { Story, StoryEntry, Suggestion } from "./stories";
@@ -312,7 +313,11 @@ export default function ConnectedStory({
         </h2>
         <button
           type="button"
-          onClick={() => setSuggest(true)}
+          onClick={() => {
+            // DB 이야기는 저장까지 (시연 이야기는 제안 카드만 띄움). 실패해도 제안 카드는 보여 준다
+            if (story.id && !story.saved) void saveAsMoment(story.id);
+            setSuggest(true);
+          }}
           className="absolute top-[220px] left-[328px] h-[46px] w-[166px] rounded-[30px] bg-ink text-[16px] leading-[20px] font-bold text-white shadow-[0_4px_30px_rgba(0,0,0,0.03)]"
         >
           성장의 순간으로 저장

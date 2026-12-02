@@ -31,7 +31,7 @@ const FLY_EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
 const SETTLE_EASE = "cubic-bezier(0.34, 1.15, 0.64, 1)";
 const SETTLE = `translate 0.4s ${SETTLE_EASE}, rotate 0.4s ${SETTLE_EASE}`;
 
-export default function Briefing({ items }: { items: BriefingItem[] }) {
+export default function Briefing({ items, name }: { items: BriefingItem[]; name: string }) {
   const [order, setOrder] = useState(() => items.map((_, i) => i)); // order[0] = 맨 앞 카드
   const [flying, setFlying] = useState<{ card: number; dir: 1 | -1 } | null>(null);
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
@@ -138,12 +138,12 @@ export default function Briefing({ items }: { items: BriefingItem[] }) {
         </p>
 
         <div className="lg:absolute lg:top-[278px] lg:left-[70px]">
-          <p className="text-[20px] leading-[29px] font-semibold text-ink-sub">다은님의 경험 사이에서</p>
+          <p className="text-[20px] leading-[29px] font-semibold text-ink-sub">{name ? `${name}님의 경험 사이에서` : "내 경험 사이에서"}</p>
           <h2
             className="mt-[5px] w-fit bg-clip-text text-[26px] leading-[1.4] font-bold text-transparent sm:text-[32px] sm:leading-[44.8px]"
             style={{ backgroundImage: "linear-gradient(90deg, #1a1a1a, var(--brief-title))" }}
           >
-            새로운 연결 3가지를 찾았어요
+            새로운 연결 {items.length}가지를 찾았어요
           </h2>
           <p className="mt-[5px] text-[16px] leading-[1.45] text-ink-muted sm:text-[18px] sm:leading-[26.1px]">
             서로 다른 프로젝트에서 비슷하게 행동했던 순간을 정리했어요

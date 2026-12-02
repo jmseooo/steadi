@@ -8,7 +8,7 @@ export default function HomeScreen({ data }: { data: HomeData }) {
   return (
     <main className="px-5 pt-[20px] pb-[83px]">
       <div className="mx-auto flex max-w-[1200px] flex-col gap-[34px]">
-        {data.briefings.length > 0 && <Briefing items={data.briefings} />}
+        {data.briefings.length > 0 && <Briefing items={data.briefings} name={data.name} />}
         <div className="flex flex-col gap-[34px] lg:flex-row lg:gap-[20px]">
           <Changes changes={data.changes} projects={data.projects} />
           <History history={data.history} projects={data.projects} />

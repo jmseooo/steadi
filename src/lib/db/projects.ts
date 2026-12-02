@@ -24,12 +24,12 @@ type ProjectRow = {
   insight: { title: string; desc: string } | null;
 };
 
-type ExperienceRow = { project_id: string; text: string; source: string; created_at: string };
-type ConnectedRow = { title: string; tone: ProjectTone; art: number; project_ids: string[]; evidence_count: number; created_at: string };
+export type ExperienceRow = { project_id: string; text: string; source: string; created_at: string };
+type ConnectedRow = { id: string; title: string; tone: ProjectTone; art: number; project_ids: string[]; evidence_count: number; created_at: string };
 
 const PROJECT_COLS = "id, created_at, name, color, status, goal, started_at, steps, insight";
 
-const toExperience = (row: ExperienceRow, tag: string): ExperienceCardData => ({
+export const toExperience = (row: ExperienceRow, tag: string): ExperienceCardData => ({
   tag,
   text: row.text,
   // 카드 아이콘은 지금 노션·카톡 두 가지뿐 — 다른 앱(AI 대화·캘린더 …) 아이콘이 생기면 넓힌다
@@ -80,7 +80,7 @@ export async function readProject({ supabase }: Db, id: string): Promise<Project
       .order("created_at", { ascending: false }),
     supabase
       .from("connected_cards")
-      .select("title, tone, art, project_ids, evidence_count, created_at")
+      .select("id, title, tone, art, project_ids, evidence_count, created_at")
       .contains("project_ids", [id])
       .order("created_at", { ascending: false }),
     supabase.from("projects").select("id, name"),
@@ -98,6 +98,7 @@ export async function readProject({ supabase }: Db, id: string): Promise<Project
     title: r.title,
     // 화면은 아직 "N% 확신" — 다현이 "근거 기록 N개"로 바꾸는 중 (docs/team/dahyun.md)
     confidence: r.evidence_count,
+    href: `/growth/connected/${r.id}`,
   }));
 
   return {
