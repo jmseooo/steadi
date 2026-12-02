@@ -75,4 +75,3 @@ Supabase secret 키와 DB 비밀번호는 코드에 두지 않는다. 필요하�
 ## 커밋
 
 - 커밋 메시지는 한국어. 첫 줄 요약, 빈 줄, 본문.
-- `public/assets/connected-tools.png`는 커밋하지 않는다.
