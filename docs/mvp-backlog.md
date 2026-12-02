@@ -25,18 +25,18 @@
 
 - [x] **제나** GitHub 초대(JenaSeo) 수락
 - [ ] **제나** `git switch mvp` → `npm ci` → `.env.local` 넣기 → `npm run dev`
-- [ ] **민서** 제나에게 제나용 합류 안내 보내기 (아래 "합류 안내"에서 GitHub·Supabase 초대 줄 빼고, Owner 일 추가: 윤진·다현 Developer 초대, secret 키 민서에게 개인 메시지로)
-- [ ] **민서** 제나에게 `.env.local` Supabase 값 2개 비공개 전달 (`NEXT_PUBLIC_APP_SUPABASE_URL`, `..._PUBLISHABLE_KEY`). Gemini 키는 제나가 직접 발급
+- [x] **민서** 제나에게 제나용 합류 안내 보내기 (아래 "합류 안내"에서 GitHub·Supabase 초대 줄 빼고, Owner 일 추가: 윤진·다현 Developer 초대, secret 키 민서에게 개인 메시지로)
+- [x] **민서** 제나에게 `.env.local` Supabase 값 2개 비공개 전달 (`NEXT_PUBLIC_APP_SUPABASE_URL`, `..._PUBLISHABLE_KEY`). Gemini 키는 제나가 직접 발급
 
 - [ ] **팀원 2명 추가 합류** (2026-11-24 결정)
-  - [ ] **민서** 윤진·다현에게 합류 안내 보내기 (아래 "합류 안내" 문구 그대로)
+  - [x] **민서** 윤진·다현에게 합류 안내 보내기 (아래 "합류 안내" 문구 그대로)
   - [x] GitHub 아이디 확인: 다현 `dabb0ng`(레포 멤버), 윤진 `yunjin0998-ai`
   - [ ] 윤진 레포 초대 수락 (https://github.com/jmseooo/steadi/invitations)
   - [ ] 제나(Supabase Owner)가 `Steadi` 조직에 Developer로 초대
   - [x] `CLAUDE.md` 규칙 4명 기준으로 갱신 (합류 예정 2칸, 백로그에 이름 적고 시작, 데이터는 data.ts로만, mvp 직접 푸시 금지, PR 전 검사, Gemini 키 각자)
   - [x] 역할 나누기 → 모두 개발, 가장 어려운 뼈대(🔴)만 민서: 제나(로그인·카톡·동의) · 윤진(AI 대화·사진·캘린더) · 다현(화면)
   - [x] 이름 정하기: 윤진(AI 대화·사진·캘린더), 다현(화면)
-  - [ ] GitHub 아이디 확인되면 `CLAUDE.md` 역할 표 채우기
+  - [x] GitHub 아이디 확인되면 `CLAUDE.md` 역할 표 채우기
   - [ ] 각자 Gemini 개발용 키 따로 발급 (무료 한도를 4명이 나눠 쓰지 않게)
   - [ ] `.env.local` 값 비공개 전달, 첫 실행 확인
 
@@ -48,14 +48,14 @@
   - [x] 원본 링크(`url`): 있는 곳(노션·캘린더)만 저장, 카톡·AI 대화는 저장된 원문을 보여 줌
 - [x] Supabase SQL Editor에서 `supabase/mvp/schema.sql` 실행 (표 13개, 전부 RLS, 로그인 안 하면 401 확인)
 - [ ] 표를 바꿀 때는 `schema.sql`을 다시 돌리지 않고 `supabase/mvp/` 아래 변경 SQL을 새 파일로 남긴다 (이미 실행됨)
-- [ ] **제나(Owner)** 새벽 배치용 Supabase secret 키 발급 → 민서가 서버 환경변수로 (Developer 권한으로는 못 볼 수 있음)
+- [x] **제나(Owner)** 새벽 배치용 Supabase secret 키 발급 (2026-12-02, `.env.local`·레포 Secrets) → 민서가 서버 환경변수로 (Developer 권한으로는 못 볼 수 있음)
 - [x] 남의 프로젝트·연결 카드를 가리키지 못하게 막기 (`(id, user_id)` 외래키)
 - [x] AI가 만든 표는 브라우저에서 상태 칸(보관·메모·성장의 순간·읽음·닫기)만 고치게 (칸 단위 grant). 프로필은 이름·알림 설정만
 
 ## AI (민서)
 
-- [ ] **무료 등급 503 대비** — 실험 중 "요청이 몰려 있음"(503)이 자주 났고, 5·15·45초 뒤 다시 시도해도 실패한 적이 있다.
-  새벽 배치는 실패한 사용자·프로젝트를 표시해 두고 다음 날 다시 처리하게 만든다. 한 번에 몰아 부르지 말고 사이에 간격을 둔다.
+- [x] **무료 등급 503 대비** — 실험 중 "요청이 몰려 있음"(503)이 자주 났고, 5·15·45초 뒤 다시 시도해도 실패한 적이 있다.
+  새벽 배치는 실패한 사용자·프로젝트를 표시해 두고 다음 날 다시 처리하게 만든다. 한 번에 몰아 부르지 말고 사이에 간격을 둔다. → 됨: 바쁘면 그 프로젝트는 "안 읽음"으로 남겨 다음 날, 호출 사이 4초
 - [ ] **모델은 `gemini-3.5-flash-lite` 유지** — 상위 `gemini-3.5-flash`는 오히려 줄 길이 규칙을 4번 넘겼다. lite가 빠르고(약 14초) 규칙도 지켰다.
 - [x] **프롬프트 수정 재확인** — 피드백 이름 띄어쓰기("자리 이동 요청"), 피드백 요약 해요체 확인 (2026-11-27)
 - [x] 같은 기록으로 여러 번 돌려 결과가 얼마나 흔들리는지 확인 — 2회: 카드 5장/4장, 같은 경험(합주 일정·소리 맞추기·불참 대응·공연 시간 단축), 피드백·변경 사항 같음. 줄 길이를 어긴 카드만 한 번 더 줄바꿈 요청(`rewrapCards`)해서 둘 다 통과
@@ -65,12 +65,13 @@
 - [x] AI 결과 DB 저장 — `src/lib/batch/digest.ts` `digestUser`: 새 기록을 같은 대화방·페이지의 프로젝트로 배정 → 프로젝트마다 안 읽은 기록(최대 300개) → `digestProject` → 경험 카드·피드백·변경 사항 넣기, 타임라인·인사이트 바꾸기, 히스토리 한 줄 → 마지막에 기록 읽음 표시. Gemini가 바쁘면 그 프로젝트만 건너뛰고 다음 날 다시 (읽음 표시를 안 해서). 밴드 시험 대화 23개 → 카드 5·피드백 1·변경 2, 두 번째 실행은 할 일 없음 확인 (가짜 DB)
 - [ ] 실제 DB로 `digestUser` 돌려 보기 — `SUPABASE_SECRET_KEY` 필요 (제나 발급)
 - [x] 대화방 속 내 이름 저장 칸 `consents.my_name` (`003_consent_my_name.sql`) + 배치가 그 이름을 "나"로 씀. 화면은 다현(#3), 저장은 제나(#4)
-- [ ] `003_consent_my_name.sql` Supabase에서 실행
+- [x] `003_consent_my_name.sql` Supabase에서 실행 (2026-12-02)
 - [ ] 저장 도중 실패하면 일부 카드가 이미 들어간 채 다음 날 다시 만들어질 수 있음 → 사용자가 늘면 한 번에 저장하는 DB 함수로
 - [x] 새벽 배치 실행 틀 — GitHub Actions 예약 실행(`.github/workflows/nightly.yml`, 한국 새벽 3시쯤) → `scripts/batch/nightly.mts` → `runNightly`(`src/lib/batch/nightly.ts`). Vercel Cron은 운영(production) 배포에서만 돌아서 미리보기만 쓰는 MVP에는 못 씀. 50분 넘으면 남은 사용자는 내일, 로그엔 숫자만 (공개 레포)
 - [x] `nightly.yml`을 main에도 넣음 (GitHub은 기본 브랜치의 워크플로만 예약 실행). main은 Vercel 배포 안 함(`vercel.json`) — 앱 코드가 없어 매번 실패 배포가 생겨서
 - [x] 레포 Secrets: `NEXT_PUBLIC_APP_SUPABASE_URL`, `GEMINI_API_KEY`
-- [ ] secret 키 오면: 레포 Secrets에 `SUPABASE_SECRET_KEY` → **꺼 둔 "새벽 배치" 다시 켜기** (`gh workflow enable "새벽 배치"`) → Actions에서 한 번 직접 돌려 보기
+- [x] secret 키 → 레포 Secrets, "새벽 배치" 다시 켬, 직접 한 번 돌려 성공 (사용자 0명이라 할 일 없음, 2026-12-02)
+- [ ] Vercel 미리보기에도 `SUPABASE_SECRET_KEY` (온보딩 첫 정리 `digestNewProjects`용)
 - [x] 새벽 배치에 노션 다시 읽기·토큰 갱신 — `src/lib/batch/notion.ts` `syncNotion`: 지난 동기화 뒤 고친 페이지만 본문 읽기 → 저장(바뀐 페이지는 다시 "안 읽음") → 히스토리 "노션에서 … 페이지 N개를 가져왔어요". 만료 1시간 전 토큰 갱신, 연결이 끊기면 `connections.status = error`
 - [ ] 노션 연결이 끊긴(`status = error`) 사용자에게 다시 연결 안내 (알림·Profile 서비스 연결 화면)
 
@@ -106,7 +107,8 @@
 - [ ] 다현 온보딩 연결 화면에서 위 액션 부르기 (다현 할 일 6번과 맞추기)
 - [x] 온보딩 직후 첫 정리 (민서 결정 B): `digestNewProjects(ids)` — 목표 대화 끝에 프로젝트마다 바로 정리, 실패한 건 새벽 배치가 다시. 본인 프로젝트인지 확인한 뒤 secret 키로 씀 (AI 표는 사용자 권한으로 못 써서) → **secret 키 필요**
 - [ ] 다현: 목표 대화 → "첫 정리 중" 화면 → 완료 (#5 댓글, finding 진행 화면 재사용 제안)
-- [ ] 🔴 ④ 새벽 배치, 임베딩, 연결된 경험
+- [x] 🔴 ④ 새벽 배치 (AI 정리·노션 다시 읽기, GitHub Actions)
+- [ ] 🔴 ④ 임베딩, 연결된 경험
 - [x] 제나 콘솔 설정 안내서 `docs/team/jena-console.md`
 - [ ] 제나에게 Vercel 미리보기 주소 패턴 개인 메시지로 전달 (Supabase Redirect URLs용)
 - [ ] PR 리뷰·합치기
