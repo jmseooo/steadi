@@ -6,7 +6,7 @@
 여러 프로젝트에서 반복된 행동은 "연결된 경험"으로 묶어, 나도 몰랐던 나의 일하는 방식을 보여 줍니다.
 
 - 전시 프로토타입: **[steadi-gold.vercel.app](https://steadi-gold.vercel.app)** (졸업 전시 2026.10.27 – 11.01)
-- 지금: 실제로 쓰는 서비스(MVP)를 4명이 개발 중 — [`mvp` 브랜치](https://github.com/jmseooo/steadi/tree/mvp)
+- 지금: 실제로 쓰는 서비스(MVP) 개발 중 — [`mvp` 브랜치](https://github.com/jmseooo/steadi/tree/mvp)
 
 ## 어떻게 동작하나요
 
