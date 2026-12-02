@@ -30,8 +30,8 @@
 
 - [ ] **팀원 2명 추가 합류** (2026-11-24 결정)
   - [ ] **민서** 윤진·다현에게 합류 안내 보내기 (아래 "합류 안내" 문구 그대로)
-  - [ ] 윤진: GitHub `yunjin4011014-hub`가 윤진 계정인지 확인 (이미 레포 협업자라 맞으면 초대 불필요)
-  - [ ] 다현: GitHub 아이디 받아 레포 초대
+  - [x] GitHub 아이디 확인: 다현 `dabb0ng`(레포 멤버), 윤진 `yunjin0998-ai`
+  - [ ] 윤진 레포 초대 수락 (https://github.com/jmseooo/steadi/invitations)
   - [ ] 제나(Supabase Owner)가 `Steadi` 조직에 Developer로 초대
   - [x] `CLAUDE.md` 규칙 4명 기준으로 갱신 (합류 예정 2칸, 백로그에 이름 적고 시작, 데이터는 data.ts로만, mvp 직접 푸시 금지, PR 전 검사, Gemini 키 각자)
   - [x] 역할 나누기 → 모두 개발, 가장 어려운 뼈대(🔴)만 민서: 제나(로그인·카톡·동의) · 윤진(AI 대화·사진·캘린더) · 다현(화면)
@@ -68,8 +68,11 @@
 - [ ] `003_consent_my_name.sql` Supabase에서 실행
 - [ ] 저장 도중 실패하면 일부 카드가 이미 들어간 채 다음 날 다시 만들어질 수 있음 → 사용자가 늘면 한 번에 저장하는 DB 함수로
 - [x] 새벽 배치 실행 틀 — GitHub Actions 예약 실행(`.github/workflows/nightly.yml`, 한국 새벽 3시쯤) → `scripts/batch/nightly.mts` → `runNightly`(`src/lib/batch/nightly.ts`). Vercel Cron은 운영(production) 배포에서만 돌아서 미리보기만 쓰는 MVP에는 못 씀. 50분 넘으면 남은 사용자는 내일, 로그엔 숫자만 (공개 레포)
-- [ ] 예약 실행 켜기: GitHub은 **기본 브랜치(main)에 있는** 워크플로만 예약 실행한다 → `nightly.yml`을 main에도 넣기 (민서 확인 필요) + 레포 Secrets 3개(`NEXT_PUBLIC_APP_SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `GEMINI_API_KEY`)
-- [ ] 새벽 배치에 노션 다시 읽기·토큰 갱신 추가
+- [x] `nightly.yml`을 main에도 넣음 (GitHub은 기본 브랜치의 워크플로만 예약 실행). main은 Vercel 배포 안 함(`vercel.json`) — 앱 코드가 없어 매번 실패 배포가 생겨서
+- [x] 레포 Secrets: `NEXT_PUBLIC_APP_SUPABASE_URL`, `GEMINI_API_KEY`
+- [ ] secret 키 오면: 레포 Secrets에 `SUPABASE_SECRET_KEY` → **꺼 둔 "새벽 배치" 다시 켜기** (`gh workflow enable "새벽 배치"`) → Actions에서 한 번 직접 돌려 보기
+- [x] 새벽 배치에 노션 다시 읽기·토큰 갱신 — `src/lib/batch/notion.ts` `syncNotion`: 지난 동기화 뒤 고친 페이지만 본문 읽기 → 저장(바뀐 페이지는 다시 "안 읽음") → 히스토리 "노션에서 … 페이지 N개를 가져왔어요". 만료 1시간 전 토큰 갱신, 연결이 끊기면 `connections.status = error`
+- [ ] 노션 연결이 끊긴(`status = error`) 사용자에게 다시 연결 안내 (알림·Profile 서비스 연결 화면)
 
 ## 나누는 원칙
 
@@ -86,7 +89,7 @@
 - [ ] 실제 로그인 세션으로 `saveRawRecords` 한 번 돌려 보기 (카카오·구글 공급자 켜진 뒤)
 - [x] 🔴 ② Notion 연동 코드 — 공개 통합 "Steadi" 등록(읽기 전용), `/api/notion/connect` → 콜백 → 토큰 저장(`save_connection`, `002_save_connection.sql` 실행됨) → 고른 페이지 읽기 → `saveRawRecords`
 - [ ] 노션 연결 실제로 해 보기 (로그인이 돼야 함 — 카카오·구글 또는 시험용 로그인)
-- [ ] 노션 다시 읽기(새벽 배치)와 토큰 갱신 — 배치 만들 때
+- [x] 노션 다시 읽기(새벽 배치)와 토큰 갱신
 - [x] 🔴 ③ 데이터 함수(`src/lib/data.ts`)를 Supabase 조회로 바꾸는 구조 + Project부터 연결 — 로그인했으면 DB, 아니면 가짜 데이터(시연). 조회·변환은 `src/lib/db/`(`session.ts` `dbSession`, `projects.ts`, `format.ts`). 프로젝트 목록·상세 연결
 - [ ] 실제 DB에 시험 프로젝트·경험 카드를 넣고 로그인 상태로 프로젝트 화면 확인 (로그인 켜진 뒤)
 - [x] 홈 DB 연결: 주요 변경 사항(닫지 않은 것)·스테디 히스토리 — `src/lib/db/home.ts`. 홈 화면은 프로젝트를 색 대신 id로 구분(`HomeProjects`)해서 4번째(보라)·5번째 프로젝트도 이름·색이 맞게 나온다
@@ -99,7 +102,10 @@
 - [x] 프로젝트 폴더 "저장 경험 N · **N시간**" = 스테디가 마지막으로 감지한 뒤 지난 시간 (가장 최근 경험 카드, 없으면 프로젝트 만든 때). "방금·5분·2시간·3일"
 - [ ] 다현: DB에서 온 프로젝트·카드가 0개일 때 빈 화면 (프로젝트 상세 묶음)
 - [x] 🔴 ③ 프로젝트 묶기·온보딩 목표 대화 Gemini 호출 — `src/lib/ai/` (`gemini.ts` 공통·재시도, `group.ts` `groupProjects`, `goal.ts` `askGoal`·`reflectGoal`). 섞인 시험 기록 31개 → 프로젝트 3개, 잡담 제외 확인
-- [ ] 온보딩 화면에 연결: 연동 끝 → 기록 읽기 → `groupProjects` → `projects`에 저장 → 목표 대화 (다현 온보딩 연결 화면과 맞추기)
+- [x] 온보딩 서버 액션 — `src/lib/onboarding/actions.ts`: `groupMyRecords()`(프로젝트 없는 기록 → AI 묶기 → `projects` 저장, 같은 대화방·페이지 기록도 그 프로젝트로, 색은 기존 프로젝트 다음부터), `askProjectGoal(id)`, `answerProjectGoal(id, ask, answer)`(목표 저장). 실패는 `{ ok: false, error: "login"|"busy"|"no-records"|… }`. 섞인 시험 기록 31개 → 프로젝트 3개, 잡담 2개 제외 확인 (가짜 DB)
+- [ ] 다현 온보딩 연결 화면에서 위 액션 부르기 (다현 할 일 6번과 맞추기)
+- [x] 온보딩 직후 첫 정리 (민서 결정 B): `digestNewProjects(ids)` — 목표 대화 끝에 프로젝트마다 바로 정리, 실패한 건 새벽 배치가 다시. 본인 프로젝트인지 확인한 뒤 secret 키로 씀 (AI 표는 사용자 권한으로 못 써서) → **secret 키 필요**
+- [ ] 다현: 목표 대화 → "첫 정리 중" 화면 → 완료 (#5 댓글, finding 진행 화면 재사용 제안)
 - [ ] 🔴 ④ 새벽 배치, 임베딩, 연결된 경험
 - [x] 제나 콘솔 설정 안내서 `docs/team/jena-console.md`
 - [ ] 제나에게 Vercel 미리보기 주소 패턴 개인 메시지로 전달 (Supabase Redirect URLs용)
@@ -134,6 +140,7 @@
   - [ ] "이 대화방에서 나는 누구인가요?" 디자인·화면 (#3)
 - [ ] 🟡 ② 온보딩 연결 화면: 서비스 목록에서 연결 버튼 직접 누르기, 연결 진행 상황·"끝나면 알려드릴게요"
 - [ ] 🟡 빈 화면·로딩·오류 (프로젝트·카드·피드백이 없거나 AI가 아직 안 돌았을 때)
+- [ ] 🟡 디자인 확인 (#5): "내일 아침에 정리돼요" 안내, 노션 연결 끊김 → 다시 연결 안내, 브리핑·히스토리·경험 묶음 빈 화면, 히스토리 "진행중" 칩, 애플 로그인 버튼
 - [ ] 🟡 로그아웃·회원 탈퇴 확인 창, 타임라인 단계 직접 고치기, "참석 여부 답하기" → 답장 초안 복사 창
 
 ## 같이

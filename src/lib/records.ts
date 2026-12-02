@@ -60,7 +60,12 @@ function check(r: NewRawRecord, i: number) {
  * - 같은 파일 안의 똑같은 기록은 하나로 합친다
  * - 덮어쓴 기록은 analyzed_at을 비워 새벽 배치가 다시 읽게 한다
  */
-export async function saveRawRecords(records: NewRawRecord[], client?: SupabaseClient): Promise<SaveResult> {
+export async function saveRawRecords(
+  records: NewRawRecord[],
+  client?: SupabaseClient,
+  /** 새벽 배치(secret 키 클라이언트)처럼 로그인 세션이 없을 때만 — 누구의 기록인지 */
+  asUserId?: string,
+): Promise<SaveResult> {
   const result: SaveResult = { saved: 0, skipped: 0, updated: 0 };
   if (!records.length) return result;
 
@@ -68,7 +73,7 @@ export async function saveRawRecords(records: NewRawRecord[], client?: SupabaseC
   if (problems.length) throw new Error(`저장하지 않았어요 — ${problems.slice(0, 3).join(" / ")}${problems.length > 3 ? ` 외 ${problems.length - 3}개` : ""}`);
 
   const supabase = client ?? (await createClient());
-  const userId = client ? (await supabase.auth.getUser()).data.user?.id : (await getCurrentUser())?.id;
+  const userId = asUserId ?? (client ? (await supabase.auth.getUser()).data.user?.id : (await getCurrentUser())?.id);
   if (!userId) throw new Error("로그인한 사용자만 기록을 저장할 수 있어요");
 
   // 같은 요청 안의 중복 제거 (뒤에 온 것이 이김)
@@ -100,6 +105,7 @@ export async function saveRawRecords(records: NewRawRecord[], client?: SupabaseC
     const { data: existing, error: findError } = await supabase
       .from("raw_records")
       .select("hash, text, at, url, source_title")
+      .eq("user_id", userId) // 같은 노션 페이지를 다른 사용자도 연결했을 수 있다 (secret 키는 RLS를 안 거친다)
       .in("hash", chunk.map((r) => r.hash));
     if (findError) throw new Error(`기록 저장 실패: ${findError.message}`);
     const old = new Map((existing ?? []).map((e) => [e.hash as string, e]));

@@ -58,6 +58,26 @@ export async function exchangeNotionCode(code: string, redirectUri: string): Pro
   return body;
 }
 
+/** 만료되는 토큰이면 refresh_token으로 새로 받는다 (노션이 refresh_token을 준 연결만) */
+export async function refreshNotionToken(refreshToken: string): Promise<NotionToken> {
+  const { id, secret } = clientCredentials();
+  const res = await fetch(`${API}/oauth/token`, {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString("base64")}`,
+      "Content-Type": "application/json",
+      "Notion-Version": VERSION,
+    },
+    body: JSON.stringify({ grant_type: "refresh_token", refresh_token: refreshToken }),
+  });
+  const body = await res.json();
+  if (!res.ok) throw new NotionAuthError(`노션 토큰 갱신 실패: ${body.message ?? res.status}`);
+  return body;
+}
+
+/** 토큰이 끊겼거나(사용자가 노션에서 연결 해제) 갱신이 안 될 때 → 다시 연결해야 한다 */
+export class NotionAuthError extends Error {}
+
 async function notion<T>(token: string, path: string, init?: { method?: string; body?: unknown }): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(`${API}${path}`, {
@@ -71,6 +91,7 @@ async function notion<T>(token: string, path: string, init?: { method?: string; 
       continue;
     }
     const body = await res.json();
+    if (res.status === 401) throw new NotionAuthError(`노션 연결이 끊겼어요: ${body.message ?? 401}`);
     if (!res.ok) throw new Error(`노션 API 실패 ${path}: ${body.message ?? res.status}`);
     return body as T;
   }
@@ -154,9 +175,13 @@ export async function notionPageText(token: string, blockId: string, depth = 0):
   return lines.join("\n");
 }
 
-/** 허용된 페이지를 모두 읽어 원본 기록으로. 본문이 빈 페이지는 뺀다 */
-export async function readNotionRecords(token: string) {
-  const pages = await listNotionPages(token);
+/**
+ * 허용된 페이지를 읽어 원본 기록으로. 본문이 빈 페이지는 뺀다.
+ * since(지난 동기화 시각)를 주면 그 뒤에 고친 페이지만 본문을 읽는다 (새벽 배치)
+ */
+export async function readNotionRecords(token: string, since?: string | null) {
+  const all = await listNotionPages(token);
+  const pages = since ? all.filter((p) => new Date(p.last_edited_time) > new Date(since)) : all;
   const records: NewRawRecord[] = [];
   for (const page of pages) {
     const text = await notionPageText(token, page.id);

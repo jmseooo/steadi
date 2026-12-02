@@ -21,7 +21,7 @@ const EXISTING_CARDS = 30; // 같은 카드를 또 만들지 않게 알려 주�
 const GAP_MS = 4000; // Gemini 호출 사이 간격 (무료 등급 몰림 막기)
 
 type Row = { id: string; source: SourceApp; source_title: string; url: string | null; author: string | null; text: string; at: string };
-type ProjectRow = { id: string; name: string; goal: string; steps: ProjectStep[] };
+export type ProjectRow = { id: string; name: string; goal: string; steps: ProjectStep[] };
 
 export type DigestResult = {
   projectId: string;
@@ -222,18 +222,24 @@ export async function digestOneProject(db: AdminClient, userId: string, project:
   };
 }
 
+/** 대화방 속 내 이름: 업로드할 때 대화방마다 고른 이름(consents.my_name) + 프로필 이름 */
+export async function myNames(db: AdminClient, userId: string) {
+  const [{ data: profile }, { data: consents }] = await Promise.all([
+    db.from("profiles").select("name").eq("user_id", userId).maybeSingle(),
+    db.from("consents").select("my_name").eq("user_id", userId).is("revoked_at", null).not("my_name", "is", null),
+  ]);
+  return [...new Set([profile?.name, ...(consents ?? []).map((c) => c.my_name)].filter((n): n is string => !!n))];
+}
+
 /** 사용자 한 명: 기록 배정 → 진행 중 프로젝트마다 정리 */
 export async function digestUser(db: AdminClient, userId: string, opts: { gapMs?: number } = {}) {
   const gap = opts.gapMs ?? GAP_MS;
   const assigned = await assignBySource(db, userId);
 
-  const [{ data: profile }, { data: consents }, { data: projects }] = await Promise.all([
-    db.from("profiles").select("name").eq("user_id", userId).maybeSingle(),
-    db.from("consents").select("my_name").eq("user_id", userId).is("revoked_at", null).not("my_name", "is", null),
+  const [me, { data: projects }] = await Promise.all([
+    myNames(db, userId),
     db.from("projects").select("id, name, goal, steps").eq("user_id", userId).eq("status", "진행 중").order("created_at"),
   ]);
-  // 대화방 속 내 이름: 업로드할 때 대화방마다 고른 이름(consents.my_name) + 프로필 이름
-  const me = [...new Set([profile?.name, ...(consents ?? []).map((c) => c.my_name)].filter((n): n is string => !!n))];
 
   const results: DigestResult[] = [];
   let called = false;
