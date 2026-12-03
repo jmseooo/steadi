@@ -77,9 +77,9 @@ export const SOURCE_NAME: Record<Source, string> = {
 export type HistoryItem = { id?: string; source: Source; project?: string; text: string; time?: string };
 
 export const HISTORY: HistoryItem[] = [
-  { source: "kakao", project: "blue", text: "팀 대화방의 새 메시지에서 공연 준비 논의를 확인하고 있어요." },
-  { source: "notion", project: "pink", text: "‘공모전 기획’에서 캠페인 수정 내용을 확인하고 있어요." },
-  { source: "notion", project: "orange", text: "‘문항별 초안’에서 지원 동기 수정 내용을 확인하고 있어요." },
+  { source: "kakao", project: "blue", text: "팀 대화방의 새 메시지에서 공연 준비 논의를 확인했어요.", time: "11:20" },
+  { source: "notion", project: "pink", text: "‘공모전 기획’에서 캠페인 수정 내용을 확인했어요.", time: "11:14" },
+  { source: "notion", project: "orange", text: "‘문항별 초안’에서 지원 동기 수정 내용을 확인했어요.", time: "11:07" },
   { source: "kakao", project: "blue", text: "팀원들이 제안한 공연 후보곡 3곡을 확인했어요.", time: "11:00" },
   { source: "kakao", project: "blue", text: "곡 선정 기준에 관한 팀원들의 의견을 확인했어요.", time: "10:55" },
   { source: "calendar", project: "blue", text: "공동 캘린더에서 합주 시간이 오후 6시에서 7시로 변경된 것을 확인했어요.", time: "10:48" },
