@@ -145,7 +145,7 @@
 
 화면은 데이터 함수(`src/lib/data.ts`)로만 데이터를 받는다. 새 데이터 모양이 필요하면 민서와 `src/lib/model.ts`부터 정한다.
 
-- [ ] 🟢 문구: "83% 확신" → "근거 기록 N개" (`project-detail/Cards.tsx`), 온보딩 "기기에서 찾기" → 직접 골라 연결 (`onboarding/data.ts`), 히스토리 "확인하고 있어요"·"진행중" → 끝난 작업 기록 (`home/History.tsx`)
+- [ ] 🟢 **다현 작업 중** 문구: "83% 확신" → "근거 기록 N개" (`project-detail/Cards.tsx`), 온보딩 "기기에서 찾기" → 직접 골라 연결 (`onboarding/data.ts`), 히스토리 "확인하고 있어요"·"진행중" → 끝난 작업 기록 (`home/History.tsx`)
 - [ ] 🟡 ③ 아직 데이터 함수를 안 거치는 화면 옮기기: 알림(`Notifications.tsx`), 프로필(`Profile.tsx`), 경험 카드 자세히 보기 본문(`ExperienceModal.tsx`) — `src/lib/data.ts`의 기존 함수들을 본보기로
 - [ ] 🟡 ② AI 분석 동의 화면, 카톡 파일 업로드 화면 (저장은 제나와 맞추기)
   - [ ] "이 대화방에서 나는 누구인가요?" 디자인·화면 (#3)
