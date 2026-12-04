@@ -79,7 +79,7 @@ git 명령은 외울 필요 없다. `steadi` 폴더에서 `claude`를 실행하�
 ### 바로 할 수 있는 것
 
 1. 🟢 **문구 바꾸기**
-   - "83% 확신" → "근거 기록 N개": `src/components/project-detail/Cards.tsx` 74줄. 값도 `confidence` 대신 `evidenceCount`(이미 `src/lib/model.ts`에 있음)를 쓰게
+   - "83% 확신" → "근거 기록 N개": `src/components/project-detail/Cards.tsx` (#6에서 완료, 값 이름 `evidenceCount`는 민서가 바꿈)
    - 온보딩 "기기에서 찾기" → 서비스를 직접 골라 연결: `src/components/onboarding/data.ts`, `Onboarding.tsx`
    - 히스토리 "확인하고 있어요" → "확인했어요" 같은 끝난 작업 기록: `src/components/home/data.ts` 73~75줄, 필터의 "진행중"(`src/components/home/History.tsx`) 정리
 2. 🟡 **데이터 함수로 화면 옮기기**: 화면 파일 안의 가짜 데이터를 `src/lib/data.ts`의 새 함수로 빼고 props로 받게
@@ -93,6 +93,7 @@ git 명령은 외울 필요 없다. `steadi` 폴더에서 `claude`를 실행하�
 5. 🟡 AI 분석 동의 화면, 카톡 파일 업로드 화면 — 화면은 먼저 만들 수 있고, 저장 연결은 제나와 PR 댓글로 맞추기
    - 대화방마다 "이 방에서 나는 누구인가요?" 고르기 추가 — 디자인부터 다현이 정한다 (이슈 #3)
 6. 🟡 온보딩 연결 화면: 서비스 목록에서 연결 버튼 직접 누르기, 연결 진행 상황·"끝나면 알려드릴게요"
+   - 남은 '기기' 문구 정리 (#6 리뷰): 서비스 선택 화면 칩 "현재 연결된 기기 · 다은의 Mac", 버튼 "다른 기기도 연결할래요", 확인 창 "이 기기 연결을 허용할까요?", 진행 문구 "이 기기를 연결하고 있어요" (`Onboarding.tsx` `ServiceSelect`, `onboarding/data.ts`)
    - AI 부분은 민서가 만든 서버 액션을 부르면 된다 (`src/lib/onboarding/actions.ts`): 연결 끝 → `groupMyRecords()` → 프로젝트 확인 화면 → 프로젝트마다 `askProjectGoal(id)` → 답 받아 `answerProjectGoal(id, ask, answer)` → "첫 정리 중" 화면에서 `digestNewProjects(id들)` → 완료. 결과 모양·오류 종류는 파일 맨 위 설명. 직접 눌러 보고 싶으면 로컬 `/dev/ai`
 7. 🟡 타임라인 단계 직접 고치기 (Project 상세)
 8. 🟡 디자인 확인 (이슈 #5): "내일 아침에 정리돼요" 안내, 노션 연결 끊김 안내, 빈 화면 3곳, 히스토리 "진행중" 칩, 애플 로그인 버튼 — 디자인부터 정하고 화면으로

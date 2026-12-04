@@ -39,7 +39,7 @@ export const DEFAULT_STORY: Story = {
     tone: "blue",
     tags: ["밴드 동아리", "자기소개서", "마케팅 공..."],
     title: "정답이 보이지 않을 때,\n먼저 기준부터 세우는 편이에요",
-    confidence: 82,
+    evidenceCount: 5,
   },
   common: [
     "행동하기 전에 기준을 먼저 정의했어요",
@@ -61,7 +61,7 @@ export const STORIES: Record<string, Story> = {
       tone: "purple",
       tags: ["영어 스터디", "자기소개...", "마케팅..."],
       title: "피드백에서 부족한 점을 찾아,\n내용을 구체적으로 다듬었어요",
-      confidence: 96,
+      evidenceCount: 9,
     },
     common: [
       "받은 피드백에서 부족한 점을 정확히 짚었어요",
@@ -85,7 +85,7 @@ export const STORIES: Record<string, Story> = {
       tone: "blue",
       tags: ["밴드 동아리", "마케팅 공모전"],
       title: "처음 계획이 맞지 않을 때,\n조건을 다시 살펴 조정했어요",
-      confidence: 83,
+      evidenceCount: 6,
     },
     common: ["계획이 맞지 않자, 가능한 조건을 다시 확인했어요", "확인한 조건에 맞게 계획을 새로 세웠어요"],
     pattern: {
@@ -104,7 +104,7 @@ export const STORIES: Record<string, Story> = {
       tone: "blue",
       tags: ["밴드 동아리", "자기소개...", "마케팅..."],
       title: "복잡한 내용을 작게 나누고,\n순서를 정해 하나씩 정리했어요",
-      confidence: 93,
+      evidenceCount: 6,
     },
     common: ["복잡한 일을 한눈에 보이는 단위로 나눴어요", "나눈 단위마다 순서를 정했어요", "정한 순서대로 하나씩 정리했어요"],
     pattern: {
@@ -124,7 +124,7 @@ export const STORIES: Record<string, Story> = {
       tone: "orange",
       tags: ["자기소개서", "영어 스터디", "밴드 동..."],
       title: "기록을 되짚어 보며,\n보완할 부분을 찾았어요",
-      confidence: 95,
+      evidenceCount: 8,
     },
     common: [
       "지난 과정을 기록이나 녹음으로 다시 확인했어요",
@@ -147,7 +147,7 @@ export const STORIES: Record<string, Story> = {
       tone: "orange",
       tags: ["자기소개서", "마케팅 공모전"],
       title: "전달할 내용을 고를 때,\n상대가 찾는 정보부터 살폈어요",
-      confidence: 85,
+      evidenceCount: 8,
     },
     common: ["내 생각보다 상대가 찾는 정보를 먼저 살폈어요", "확인한 요구를 중심으로 전할 내용을 정했어요"],
     pattern: {

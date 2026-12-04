@@ -96,8 +96,7 @@ export async function readProject({ supabase }: Db, id: string): Promise<Project
     tone: r.tone,
     tags: r.project_ids.map((pid) => names.get(pid)).filter((n): n is string => !!n),
     title: r.title,
-    // 화면은 아직 "N% 확신" — 다현이 "근거 기록 N개"로 바꾸는 중 (docs/team/dahyun.md)
-    confidence: r.evidence_count,
+    evidenceCount: r.evidence_count,
     href: `/growth/connected/${r.id}`,
   }));
 

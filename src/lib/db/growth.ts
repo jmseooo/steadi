@@ -56,8 +56,7 @@ const toCard = (r: ConnectedRow, projects: Projects): GrowthCard => ({
     .map((id) => projects.get(id)?.name)
     .filter((n): n is string => !!n),
   title: r.title,
-  // 화면은 아직 "N% 확신" — 다현이 "근거 기록 N개"로 바꾸는 중 (docs/team/dahyun.md)
-  confidence: r.evidence_count,
+  evidenceCount: r.evidence_count,
   href: `/growth/connected/${r.id}`,
 });
 
@@ -113,7 +112,7 @@ async function toStory(
       tone: card.tone,
       tags: card.tags,
       title: card.title,
-      confidence: card.confidence,
+      evidenceCount: card.evidenceCount,
     },
     common: r.story.common,
     pattern: r.story.pattern,

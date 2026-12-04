@@ -9,9 +9,9 @@ const CARD_TONE: Record<ProjectTone, { titleEnd: string; pct: [string, string] }
   purple: { titleEnd: "#1d0872", pct: ["#9c78ff", "#f5efff"] },
 };
 
-// confidence: 이름은 예전 그대로지만 값은 근거 기록 수 (DB evidence_count). evidenceCount로 이름 바꾸기는 리드와 정하는 중
+// evidenceCount: 근거가 된 원본 기록 수 (DB evidence_count) — "근거 기록 N개"
 // href: 누르면 갈 연결된 경험 자세히 보기 주소 (이야기가 있는 카드만, 데이터 함수가 붙여 준다)
-export type ConnectedCardData = { art: number; tone: ProjectTone; tags?: string[]; title: string; confidence: number; href?: string };
+export type ConnectedCardData = { art: number; tone: ProjectTone; tags?: string[]; title: string; evidenceCount: number; href?: string };
 
 const Tag = ({ children }: { children: string }) => (
   <span className="flex h-[28px] shrink-0 items-center rounded-[20px] bg-[rgba(26,26,26,0.05)] px-[10px] text-[12px] leading-[15.6px] font-semibold text-ink-sub backdrop-blur-[10px]">
@@ -72,7 +72,7 @@ export function ConnectedCard({ card, size = 280 }: { card: ConnectedCardData; s
           className="w-fit bg-clip-text text-[15px] leading-[19.5px] font-semibold text-transparent"
           style={{ backgroundImage: `linear-gradient(118deg, ${tone.pct[0]} 20%, ${tone.pct[1]} 130%)` }}
         >
-          근거 기록 {card.confidence}개
+          근거 기록 {card.evidenceCount}개
         </p>
       </div>
     </article>
