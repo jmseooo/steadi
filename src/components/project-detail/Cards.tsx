@@ -1,7 +1,7 @@
 import Image from "next/image";
 import type { ProjectTone } from "../projectColors";
 
-// 카드 색 계열별 글자 그라데이션 (Figma): 제목은 #292c2d → 끝색, 확신도는 대각선 시작 → 끝
+// 카드 색 계열별 글자 그라데이션 (Figma): 제목은 #292c2d → 끝색, 근거 기록 수는 대각선 시작 → 끝
 const CARD_TONE: Record<ProjectTone, { titleEnd: string; pct: [string, string] }> = {
   orange: { titleEnd: "#7e2610", pct: ["#ffae6b", "#ffeee0"] },
   pink: { titleEnd: "#8c0f49", pct: ["#ffa1da", "#fef1f9"] },
@@ -9,6 +9,7 @@ const CARD_TONE: Record<ProjectTone, { titleEnd: string; pct: [string, string] }
   purple: { titleEnd: "#1d0872", pct: ["#9c78ff", "#f5efff"] },
 };
 
+// confidence: 이름은 예전 그대로지만 값은 근거 기록 수 (DB evidence_count). evidenceCount로 이름 바꾸기는 리드와 정하는 중
 // href: 누르면 갈 연결된 경험 자세히 보기 주소 (이야기가 있는 카드만, 데이터 함수가 붙여 준다)
 export type ConnectedCardData = { art: number; tone: ProjectTone; tags?: string[]; title: string; confidence: number; href?: string };
 
@@ -18,7 +19,7 @@ const Tag = ({ children }: { children: string }) => (
   </span>
 );
 
-// 연결된 경험 카드 280×350: 빛(색별) + 유리 도형(카드별) + 아래 흰 페이드 위에 태그·제목·확신도
+// 연결된 경험 카드 280×350: 빛(색별) + 유리 도형(카드별) + 아래 흰 페이드 위에 태그·제목·근거 기록 수
 // 묶음 안 작은 카드(208×260)는 같은 카드를 zoom으로 줄여 쓴다
 export function ConnectedCard({ card, size = 280 }: { card: ConnectedCardData; size?: number }) {
   const tone = CARD_TONE[card.tone];
@@ -71,7 +72,7 @@ export function ConnectedCard({ card, size = 280 }: { card: ConnectedCardData; s
           className="w-fit bg-clip-text text-[15px] leading-[19.5px] font-semibold text-transparent"
           style={{ backgroundImage: `linear-gradient(118deg, ${tone.pct[0]} 20%, ${tone.pct[1]} 130%)` }}
         >
-          {card.confidence}% 확신
+          근거 기록 {card.confidence}개
         </p>
       </div>
     </article>

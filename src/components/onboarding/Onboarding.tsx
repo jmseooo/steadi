@@ -609,7 +609,7 @@ function ServiceSelect({
               <Checkbox checked={all} />
               전체 ({selected.length}/{SERVICES.length})
             </button>
-            <span className="text-[13px] leading-[18px] font-medium text-disabled">이 기기에서 발견</span>
+            <span className="text-[13px] leading-[18px] font-medium text-disabled">연결할 수 있는 서비스</span>
           </div>
           {SERVICES.map((s) => {
             const on = selected.includes(s.id);

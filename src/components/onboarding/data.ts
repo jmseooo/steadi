@@ -1,7 +1,7 @@
 import type { ProjectTone } from "../projectColors";
 
 export const METHODS = [
-  { id: "device", title: "기기에서 서비스 찾기", desc: "연결한 기기에서 사용하는 서비스를 찾아요." },
+  { id: "device", title: "서비스 연결하기", desc: "사용 중인 서비스를 직접 연결해요." },
   { id: "ai", title: "AI 대화 파일 가져오기", desc: "대화 기록에서 프로젝트 내용을 찾아요." },
   { id: "manual", title: "직접 프로젝트 만들기", desc: "프로젝트 이름과 목표를 적어 주세요." },
 ] as const;
