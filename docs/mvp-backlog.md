@@ -134,7 +134,7 @@
 
 ## 윤진 (AI 대화 · 사진 · 캘린더)
 
-- [ ] 🟢 **윤진** 시험용 가짜 대화 만들기: `scripts/ai/samples/kakao-band.txt`처럼 마케팅 공모전·자기소개서·영어 스터디 각 20~30줄 → `node scripts/ai/digest.mjs [파일]`로 돌려 보기
+- [x] 🟢 **윤진** 시험용 가짜 대화 만들기: `scripts/ai/samples/kakao-band.txt`처럼 마케팅 공모전·자기소개서·영어 스터디 각 20~30줄 → `node scripts/ai/digest.mjs [파일]`로 돌려 보기
 - [ ] 🟡 ② AI 대화 파일 파서: ChatGPT·Claude 내보내기 파일(JSON)을 읽어 카톡 파서와 같은 모양으로 → 저장 함수로 넣기
 - [ ] 🟡 ② 사진 업로드: 사용자가 고른 사진만, 압축해서 Supabase Storage에 (사진 설명 글은 `raw_records`에)
 - [ ] 🟡 ⑤ Google 캘린더 일정 읽기 (읽기 전용) → `raw_records`
