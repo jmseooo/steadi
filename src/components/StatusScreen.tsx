@@ -25,7 +25,7 @@ export function StatusScreen({ children }: { children: ReactNode }) {
   return (
     <>
       {menu && <Gnb active={menu} />}
-      <main className="flex min-h-[60vh] flex-col items-center justify-center gap-[16px] px-5 py-[80px] text-center break-keep">
+      <main className="flex min-h-[calc(100dvh-60px)] flex-col items-center justify-center gap-[16px] px-5 pt-[20px] pb-[80px] text-center break-keep">
         {children}
       </main>
     </>
