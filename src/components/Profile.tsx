@@ -17,7 +17,7 @@ const EMAIL = "Steadi20261027@gmail.com";
 
 // 350×335 메뉴. 프로필 버튼 기준 왼쪽 -302 · 위 51 (Figma 프레임에서 버튼 1288,14 → 메뉴 986,65)
 // 프로필 버튼 위치(왼쪽 318px)를 기준으로 0.97배에서 커져 나온다 (닫힘은 더 빠르게)
-export function ProfileMenu({ open, onSelect }: { open: boolean; onSelect: (tab: ProfileTab) => void }) {
+export function ProfileMenu({ open, onSelect, onLogout }: { open: boolean; onSelect: (tab: ProfileTab) => void; onLogout: () => void }) {
   const item = "w-fit text-[14px] leading-[20.3px] text-ink-muted transition-colors duration-200 hover:scale-100 hover:text-ink";
   return (
     <div
@@ -49,8 +49,8 @@ export function ProfileMenu({ open, onSelect }: { open: boolean; onSelect: (tab:
         <button type="button" role="menuitem" className={item} onClick={() => onSelect("알림 설정")}>
           알림 설정
         </button>
-        {/* 로그아웃·회원 탈퇴는 화면 미정 */}
-        <button type="button" role="menuitem" className={item}>
+        {/* 로그아웃은 확인 창을 거친다 (GNB). 회원 탈퇴는 화면 미정 */}
+        <button type="button" role="menuitem" className={item} onClick={onLogout}>
           로그아웃
         </button>
         <button type="button" role="menuitem" className={item}>

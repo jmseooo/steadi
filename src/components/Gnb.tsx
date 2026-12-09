@@ -2,13 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { startTransition, useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { signOut } from "@/lib/auth";
 import type { SourceApp } from "@/lib/model";
 import { loadServiceConnections } from "@/lib/profile/actions";
 import GrowthPreload from "./growth/GrowthPreload";
 import NotificationPanel from "./Notifications";
-import { keepOnboarded } from "./OnboardingGate";
+import { forgetOnboarded, keepOnboarded } from "./OnboardingGate";
+import ConfirmDialog from "./ConfirmDialog";
 import { ProfileMenu, ProfileModal, type ProfileTab } from "./Profile";
 
 const MENU = ["Home", "Project", "Growth", "Connection"] as const;
@@ -65,6 +67,7 @@ function useConnectedApps(profileOpen: boolean): App[] {
 }
 
 export default function Gnb({ active }: { active: (typeof MENU)[number] }) {
+  const router = useRouter();
   const [notiOpen, setNotiOpen] = useState(false);
   const notiRef = useRef<HTMLDivElement>(null);
   useDismiss(notiOpen, notiRef, () => setNotiOpen(false));
@@ -74,6 +77,23 @@ export default function Gnb({ active }: { active: (typeof MENU)[number] }) {
   useDismiss(menuOpen, menuRef, () => setMenuOpen(false));
   const [profileTab, setProfileTab] = useState<ProfileTab | null>(null); // 설정 창에서 연 탭 (null = 닫힘)
   const closeProfile = useCallback(() => setProfileTab(null), []);
+  // 로그아웃 확인 창. 확인하면 세션을 지우고 회원가입(/onboarding)으로 (signOut이 보낸다)
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const closeLogout = useCallback(() => setLogoutOpen(false), []);
+  const logout = () => {
+    setLoggingOut(true);
+    forgetOnboarded();
+    startTransition(async () => {
+      try {
+        await signOut();
+      } catch (e) {
+        // 시연(Supabase 값 없음)이면 로그인 세션도 없다 → 화면만 온보딩으로
+        console.error("로그아웃 중 오류", e);
+        router.push("/onboarding");
+      }
+    });
+  };
   const apps = useConnectedApps(profileTab !== null);
 
   return (
@@ -194,9 +214,24 @@ export default function Gnb({ active }: { active: (typeof MENU)[number] }) {
                 setMenuOpen(false);
                 setProfileTab(tab);
               }}
+              onLogout={() => {
+                setMenuOpen(false);
+                setLogoutOpen(true);
+              }}
             />
           </div>
           <ProfileModal tab={profileTab} onTab={setProfileTab} onClose={closeProfile} />
+          {logoutOpen && (
+            <ConfirmDialog
+              title="정말 로그아웃 할까요?"
+              desc="다시 로그인하면 정리된 기록을 그대로 볼 수 있어요"
+              confirmLabel="로그아웃"
+              pendingLabel="로그아웃 중…"
+              pending={loggingOut}
+              onCancel={closeLogout}
+              onConfirm={logout}
+            />
+          )}
         </div>
       </div>
     </header>

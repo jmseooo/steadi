@@ -16,6 +16,14 @@ export function markOnboarded() {
   } catch {}
 }
 
+// 로그아웃: 다음에 홈을 열면 다시 온보딩(로그인)부터
+export function forgetOnboarded() {
+  try {
+    storage().removeItem(KEY);
+    storage().removeItem(PASS_KEY);
+  } catch {}
+}
+
 // 온보딩 도중이었어도 다시 불러온 뒤엔 홈이 열리게 완료로 표시한다
 export function keepOnboarded() {
   try {
