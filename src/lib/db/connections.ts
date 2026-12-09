@@ -19,13 +19,22 @@ export async function readReconnectAlerts({ supabase }: Db, next = "/"): Promise
 }
 
 /**
- * Profile 서비스 연결 탭: 서비스 목록마다 내 connections 줄을 찾아 켜짐·꺼짐을 정한다.
- * status = 'on'이면 켜짐, 줄이 없거나 'off'·'error'면 꺼짐.
- * ('error'의 "연결 확인 필요"·"다시 연결"은 다음 작업에서 getReconnectAlerts와 같이 붙인다)
+ * Profile 서비스 연결 탭: 서비스 목록마다 내 connections 줄을 찾아 상태를 정한다.
+ * - status = 'on' → 켜짐 ("연결됨")
+ * - 다시 연결이 필요한 것(readReconnectAlerts와 같은 기준) → "연결 확인 필요" + "다시 연결"(href, 끝나면 next로)
+ * - 그 밖(줄 없음·'off', 다시 연결할 방법이 아직 없는 'error') → 꺼짐 ("연결 해제됨")
  */
-export async function readServiceConnections({ supabase }: Db, services: ProfileService[]): Promise<ProfileService[]> {
-  const { data, error } = await supabase.from("connections").select("service, status");
+export async function readServiceConnections(db: Db, services: ProfileService[], next = "/"): Promise<ProfileService[]> {
+  const [{ data, error }, alerts] = await Promise.all([
+    db.supabase.from("connections").select("service, status"),
+    readReconnectAlerts(db, next),
+  ]);
   if (error) throw error;
   const on = new Set((data as { service: SourceApp; status: string }[]).filter((c) => c.status === "on").map((c) => c.service));
-  return services.map((s) => ({ ...s, state: on.has(s.key) ? "on" : "off" }));
+  const reconnect = new Map(alerts.map((a) => [a.service, a.href]));
+  return services.map((s): ProfileService => {
+    const href = reconnect.get(s.key);
+    if (href) return { ...s, state: "check", href };
+    return { ...s, state: on.has(s.key) ? "on" : "off" };
+  });
 }

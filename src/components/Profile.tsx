@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { startTransition, useEffect, useState } from "react";
 import { loadServiceConnections } from "@/lib/profile/actions";
 import Modal from "./Modal";
@@ -173,14 +174,16 @@ const Divider = () => <hr className="mx-[17px] border-toggle" />;
 
 // 서비스 목록·연결 상태는 데이터 함수 getServiceConnections에서 (로그인했으면 내 connections, 아니면 시연 목록).
 // 탭이 열릴 때마다 새로 읽는다. 받기 전에는 목록 칸을 비워 둔다 (잘못된 상태가 잠깐 보이지 않게)
+// 끊긴 연결은 "다시 연결"을 누르면 그 서비스 허용 화면을 거쳐 지금 페이지로 돌아온다
 function ServicesTabView() {
+  const pathname = usePathname();
   const [services, setServices] = useState<ProfileService[]>([]);
   const [on, setOn] = useState<Record<string, boolean>>({});
   useEffect(() => {
     let alive = true;
     startTransition(async () => {
       try {
-        const list = await loadServiceConnections();
+        const list = await loadServiceConnections(pathname);
         if (!alive) return;
         setServices(list);
         setOn(Object.fromEntries(list.map((s) => [s.key, s.state === "on"])));
@@ -191,7 +194,7 @@ function ServicesTabView() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [pathname]);
   return (
     <div className="flex h-full flex-col justify-between gap-[25px]">
       <div className="flex flex-col gap-[25px]">
@@ -212,12 +215,22 @@ function ServicesTabView() {
                   </div>
                 </div>
                 {s.state === "check" ? (
-                  <button
-                    type="button"
-                    className="h-[32px] rounded-[10px] bg-disabled px-[12px] text-[13px] leading-[19.5px] font-semibold text-white"
-                  >
-                    다시 연결
-                  </button>
+                  // 다시 연결 주소가 있으면 링크(서버 경로라 Link 대신 a — 페이지째 이동), 없으면(시연) 예전처럼 버튼
+                  s.href ? (
+                    <a
+                      href={s.href}
+                      className="flex h-[32px] items-center rounded-[10px] bg-disabled px-[12px] text-[13px] leading-[19.5px] font-semibold text-white"
+                    >
+                      다시 연결
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      className="h-[32px] rounded-[10px] bg-disabled px-[12px] text-[13px] leading-[19.5px] font-semibold text-white"
+                    >
+                      다시 연결
+                    </button>
+                  )
                 ) : (
                   <Toggle label={`${s.name} 연결`} on={on[s.key]} onChange={(v) => setOn((o) => ({ ...o, [s.key]: v }))} />
                 )}

@@ -11,6 +11,7 @@ export type ProfileService = {
   name: string; // 화면에 보일 이름 (Figma 그대로 "Notion")
   medium?: true; // 이름 글자 굵기 (Figma 그대로)
   state: "on" | "off" | "check"; // 연결됨 / 연결 해제됨 / 연결 확인 필요
+  href?: string; // "다시 연결" 버튼이 보낼 주소 (끊긴 연결만. 시연 목록은 없음 → 눌러도 아무 일 없음)
 };
 
 // 연결할 수 있는 서비스 전체. 로그인 안 했으면 이 목록 그대로 보여 준다 (전시 시연)

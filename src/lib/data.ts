@@ -126,11 +126,12 @@ export async function getReconnectAlerts(next = "/"): Promise<ReconnectAlert[]> 
 
 /**
  * Profile > 서비스 연결 탭: 연결할 수 있는 서비스 전체와 내 연결 상태 (켜짐 = connections에 status 'on').
+ * 끊긴 연결은 "연결 확인 필요" + 다시 연결 주소(getReconnectAlerts와 같은 것, 끝나면 next로 돌아옴).
  * 시연(로그인 안 함)은 가짜 목록 그대로. 설정 창은 모든 페이지의 GNB 안이라 page.tsx 대신
  * 탭이 열릴 때 서버 액션(src/lib/profile/actions.ts)이 이 함수를 부른다.
  */
-export async function getServiceConnections(): Promise<ProfileService[]> {
+export async function getServiceConnections(next = "/"): Promise<ProfileService[]> {
   const db = await dbSession();
-  return db ? readServiceConnections(db, SERVICES) : SERVICES;
+  return db ? readServiceConnections(db, SERVICES, next) : SERVICES;
 }
 
