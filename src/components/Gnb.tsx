@@ -5,7 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { startTransition, useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { SourceApp } from "@/lib/model";
-import { loadServiceConnections } from "@/lib/profile/actions";
+import { loadNotifications } from "@/lib/notifications/actions";
+import { loadProfile, loadServiceConnections } from "@/lib/profile/actions";
+import type { NotiList } from "./notificationData";
+import type { Profile } from "./profileData";
 import GrowthPreload from "./growth/GrowthPreload";
 import NotificationPanel from "./Notifications";
 import { keepOnboarded } from "./OnboardingGate";
@@ -64,7 +67,37 @@ function useConnectedApps(profileOpen: boolean): App[] {
   return apps;
 }
 
+// 알림·프로필: 데이터 함수(getNotifications·getProfile)를 서버 액션으로 한 번 받는다.
+// 앱 아이콘처럼 마지막 값을 기억해 페이지를 옮길 때마다 비었다가 나타나지 않게 한다 (패널·메뉴는 닫힌 채로 시작)
+let lastNotis: NotiList | null = null;
+let lastProfile: Profile | null = null;
+
+function useGnbData() {
+  const [notis, setNotis] = useState(lastNotis);
+  const [profile, setProfile] = useState(lastProfile);
+  useEffect(() => {
+    let alive = true;
+    startTransition(async () => {
+      try {
+        const [n, p] = await Promise.all([loadNotifications(), loadProfile()]);
+        if (!alive) return;
+        lastNotis = n;
+        lastProfile = p;
+        setNotis(n);
+        setProfile(p);
+      } catch (e) {
+        console.error("알림·프로필을 못 읽었어요", e);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return { notis, profile };
+}
+
 export default function Gnb({ active }: { active: (typeof MENU)[number] }) {
+  const { notis, profile } = useGnbData();
   const [notiOpen, setNotiOpen] = useState(false);
   const notiRef = useRef<HTMLDivElement>(null);
   useDismiss(notiOpen, notiRef, () => setNotiOpen(false));
@@ -141,7 +174,7 @@ export default function Gnb({ active }: { active: (typeof MENU)[number] }) {
               >
                 <Image src="/assets/btn-bell.png" alt="" width={36} height={36} />
               </button>
-              <NotificationPanel open={notiOpen} />
+              <NotificationPanel open={notiOpen} notis={notis} />
             </div>
 
             {/* 툴 연결 묶음은 태블릿 이상에서만 (모바일 GNB 폭 부족). 아이콘마다 따로 호버 확대 */}
@@ -190,13 +223,14 @@ export default function Gnb({ active }: { active: (typeof MENU)[number] }) {
             </button>
             <ProfileMenu
               open={menuOpen}
+              profile={profile}
               onSelect={(tab) => {
                 setMenuOpen(false);
                 setProfileTab(tab);
               }}
             />
           </div>
-          <ProfileModal tab={profileTab} onTab={setProfileTab} onClose={closeProfile} />
+          <ProfileModal tab={profileTab} onTab={setProfileTab} onClose={closeProfile} profile={profile} />
         </div>
       </div>
     </header>

@@ -1,7 +1,7 @@
 "use server";
 
-import type { ProfileService } from "@/components/profileData";
-import { getServiceConnections } from "@/lib/data";
+import type { Profile, ProfileService } from "@/components/profileData";
+import { getProfile, getServiceConnections } from "@/lib/data";
 
 /**
  * Profile > 서비스 연결 탭이 열릴 때 부른다. 설정 창은 GNB(클라이언트) 안이라 page.tsx에서 props로 넘길 수 없어서
@@ -11,4 +11,9 @@ import { getServiceConnections } from "@/lib/data";
 export async function loadServiceConnections(next: string): Promise<ProfileService[]> {
   const safe = typeof next === "string" && next.startsWith("/") && !next.startsWith("//") ? next : "/";
   return getServiceConnections(safe);
+}
+
+/** GNB 프로필 메뉴·설정 창(프로필·알림 설정 탭)의 이름·이메일·알림 설정. GNB가 처음 그려질 때 한 번 부른다 */
+export async function loadProfile(): Promise<Profile> {
+  return getProfile();
 }
