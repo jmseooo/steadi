@@ -30,3 +30,19 @@ export async function uploadSample(sample: string, myName: string) {
   }
   return { ok: true as const, ...result, rooms };
 }
+
+/**
+ * 노션 연결 상태 바꾸기 (화면 시험용, 로컬 개발만): error = "연결 확인 필요"(노션이 거부한 상태), on = 연결됨, off = 해제됨.
+ * 노션 키 없이 connections 줄만 사용자 권한으로 만든다 (진짜 토큰은 없어서 새벽 정리는 이 연결을 건너뛴다).
+ */
+export async function setNotionStatus(status: "on" | "off" | "error") {
+  if (process.env.NODE_ENV !== "development") throw new Error("개발 전용");
+  const user = await getCurrentUser();
+  if (!user) return { ok: false as const, message: "로그인이 필요해요" };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("connections")
+    .upsert({ user_id: user.id, service: "notion", status, scope: [{ title: "시험 페이지" }] }, { onConflict: "user_id,service" });
+  if (error) return { ok: false as const, message: error.message };
+  return { ok: true as const };
+}

@@ -1,21 +1,32 @@
 import "server-only";
 
 import type { ProfileService } from "@/components/profileData";
+import type { ServiceConnection } from "@/components/serviceConnections";
 import { SOURCE_NAME, type SourceApp } from "@/lib/model";
 import type { Db } from "./session";
+
+// 연결 버튼이 보낼 주소. 지금은 노션만 연결 흐름이 있다 (캘린더 등은 연결이 생기면 여기에)
+const CONNECT_PATH: Partial<Record<SourceApp, string>> = { notion: "/api/notion/connect" };
+
+/** 내가 연결한 서비스 목록 (연결한 순서). 연결한 적 없는 서비스는 없다 */
+export async function readConnections({ supabase }: Db, next = "/"): Promise<ServiceConnection[]> {
+  const { data, error } = await supabase.from("connections").select("service, status").order("connected_at");
+  if (error) throw error;
+  return (data as { service: SourceApp; status: ServiceConnection["status"] }[]).map((c) => ({
+    service: c.service,
+    name: SOURCE_NAME[c.service],
+    status: c.status,
+    ...(CONNECT_PATH[c.service] && { connectHref: `${CONNECT_PATH[c.service]}?next=${encodeURIComponent(next)}` }),
+  }));
+}
 
 /** 다시 연결이 필요한 서비스 (새벽 정리 때 토큰이 거부돼 status = 'error'가 된 것) */
 export type ReconnectAlert = { service: SourceApp; name: string; href: string };
 
-// 다시 연결 버튼이 보낼 주소. 지금은 노션만 연결 흐름이 있다 (다른 서비스는 연결이 생기면 여기에)
-const CONNECT_PATH: Partial<Record<SourceApp, string>> = { notion: "/api/notion/connect" };
-
-export async function readReconnectAlerts({ supabase }: Db, next = "/"): Promise<ReconnectAlert[]> {
-  const { data, error } = await supabase.from("connections").select("service").eq("status", "error");
-  if (error) throw error;
-  return (data as { service: SourceApp }[])
-    .filter((c) => CONNECT_PATH[c.service])
-    .map((c) => ({ service: c.service, name: SOURCE_NAME[c.service], href: `${CONNECT_PATH[c.service]}?next=${encodeURIComponent(next)}` }));
+export async function readReconnectAlerts(db: Db, next = "/"): Promise<ReconnectAlert[]> {
+  return (await readConnections(db, next))
+    .filter((c) => c.status === "error" && c.connectHref)
+    .map((c) => ({ service: c.service, name: c.name, href: c.connectHref! }));
 }
 
 /**
@@ -27,22 +38,13 @@ export async function readReconnectAlerts({ supabase }: Db, next = "/"): Promise
  * live: 실제 연결이라는 표시 (시연 목록과 구분해 토글이 DB를 바꾸게)
  */
 export async function readServiceConnections(db: Db, services: ProfileService[], next = "/"): Promise<ProfileService[]> {
-  const [{ data, error }, alerts] = await Promise.all([
-    db.supabase.from("connections").select("service, status"),
-    readReconnectAlerts(db, next),
-  ]);
-  if (error) throw error;
-  const on = new Set((data as { service: SourceApp; status: string }[]).filter((c) => c.status === "on").map((c) => c.service));
-  const reconnect = new Map(alerts.map((a) => [a.service, a.href]));
+  const mine = new Map((await readConnections(db, next)).map((c) => [c.service, c.status]));
   return services.map((s): ProfileService => {
-    const href = reconnect.get(s.key);
-    if (href) return { ...s, live: true, state: "check", href };
+    // 연결한 적 없는 서비스도 연결 흐름이 있으면(노션) 켤 때 보낼 주소가 필요해 CONNECT_PATH에서 바로 만든다
     const path = CONNECT_PATH[s.key];
-    return {
-      ...s,
-      live: true,
-      state: on.has(s.key) ? "on" : "off",
-      href: path && `${path}?next=${encodeURIComponent(next)}`,
-    };
+    const href = path && `${path}?next=${encodeURIComponent(next)}`;
+    const status = mine.get(s.key);
+    if (status === "error" && href) return { ...s, live: true, state: "check", href };
+    return { ...s, live: true, state: status === "on" ? "on" : "off", href };
   });
 }

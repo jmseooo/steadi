@@ -2,7 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { usePathname } from "next/navigation";
+import { startTransition, useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import type { SourceApp } from "@/lib/model";
+import { loadServiceConnections } from "@/lib/profile/actions";
 import GrowthPreload from "./growth/GrowthPreload";
 import NotificationPanel from "./Notifications";
 import { keepOnboarded } from "./OnboardingGate";
@@ -18,14 +21,43 @@ const HREF: Partial<Record<(typeof MENU)[number], string>> = {
 };
 
 // 앱 아이콘 에셋은 24px 타일 + 그림자 여백을 포함한 32px 이미지 → 22px 타일에 맞춰 22/24로 축소 (inset = 타일 왼쪽 여백)
-const APPS = [
-  { src: "/assets/app-slack.png", alt: "Slack", inset: 5.5 },
-  { src: "/assets/app-notion.png", alt: "Notion", inset: 7.33 },
-  { src: "/assets/app-drive.png", alt: "Google Drive", inset: 7.33 },
-  { src: "/assets/app-photos.png", alt: "사진", inset: 7.33 },
-  { src: "/assets/app-calendar.png", alt: "캘린더", inset: 7.33 },
-  { src: "/assets/app-kakao.png", alt: "카카오톡", inset: 7.33 },
+// 이 순서대로 보여 준다. 로그인 안 한 시연은 6개 전부(전시 그대로)
+type App = { key: SourceApp; src: string; alt: string; inset: number };
+const APPS: App[] = [
+  { key: "slack", src: "/assets/app-slack.png", alt: "Slack", inset: 5.5 },
+  { key: "notion", src: "/assets/app-notion.png", alt: "Notion", inset: 7.33 },
+  { key: "drive", src: "/assets/app-drive.png", alt: "Google Drive", inset: 7.33 },
+  { key: "photo", src: "/assets/app-photos.png", alt: "사진", inset: 7.33 },
+  { key: "calendar", src: "/assets/app-calendar.png", alt: "캘린더", inset: 7.33 },
+  { key: "kakao", src: "/assets/app-kakao.png", alt: "카카오톡", inset: 7.33 },
 ];
+
+// 툴 연결 묶음에 보일 앱: Profile 서비스 연결과 같은 데이터(getServiceConnections)에서 지금 연결된(on) 것만.
+// 연결된 게 없으면 빈 목록 → "+"만 보인다. 받기 전에도 빈 목록 (가짜 아이콘이 잠깐 보이지 않게).
+// 설정 창을 닫을 때마다 다시 읽는다 (거기서 연결을 끄면 바로 빠지게)
+function useConnectedApps(profileOpen: boolean): App[] {
+  const pathname = usePathname();
+  const [apps, setApps] = useState<App[]>([]);
+  useEffect(() => {
+    if (profileOpen) return;
+    let alive = true;
+    startTransition(async () => {
+      try {
+        const list = await loadServiceConnections(pathname);
+        if (!alive) return;
+        const live = list.some((s) => s.live);
+        const on = new Set(list.filter((s) => s.state === "on").map((s) => s.key));
+        setApps(live ? APPS.filter((a) => on.has(a.key)) : APPS);
+      } catch (e) {
+        console.error("연결된 서비스를 못 읽었어요", e);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [pathname, profileOpen]);
+  return apps;
+}
 
 export default function Gnb({ active }: { active: (typeof MENU)[number] }) {
   const [notiOpen, setNotiOpen] = useState(false);
@@ -37,6 +69,7 @@ export default function Gnb({ active }: { active: (typeof MENU)[number] }) {
   useDismiss(menuOpen, menuRef, () => setMenuOpen(false));
   const [profileTab, setProfileTab] = useState<ProfileTab | null>(null); // 설정 창에서 연 탭 (null = 닫힘)
   const closeProfile = useCallback(() => setProfileTab(null), []);
+  const apps = useConnectedApps(profileTab !== null);
 
   return (
     <header className="sticky top-0 z-20 bg-canvas px-5">
@@ -108,25 +141,28 @@ export default function Gnb({ active }: { active: (typeof MENU)[number] }) {
 
             {/* 툴 연결 묶음은 태블릿 이상에서만 (모바일 GNB 폭 부족). 아이콘마다 따로 호버 확대 */}
             <div className="flex h-[36px] items-center gap-[8px] rounded-[10px] bg-white pr-[10px] pl-[12px] max-md:hidden">
-              <ul className="flex">
-                {APPS.map((app, i) => (
-                  <li key={app.alt} className={i > 0 ? "-ml-[2px]" : ""}>
-                    <button type="button" aria-label={app.alt} className="relative block size-[22px]">
-                      <Image
-                        src={app.src}
-                        alt=""
-                        width={29}
-                        height={29}
-                        className="pointer-events-none absolute -top-[3.67px] size-[29.33px] max-w-none"
-                        style={{ left: -app.inset }}
-                      />
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              {apps.length > 0 && (
+                <ul className="flex">
+                  {apps.map((app, i) => (
+                    <li key={app.alt} className={i > 0 ? "-ml-[2px]" : ""}>
+                      <button type="button" aria-label={app.alt} className="relative block size-[22px]">
+                        <Image
+                          src={app.src}
+                          alt=""
+                          width={29}
+                          height={29}
+                          className="pointer-events-none absolute -top-[3.67px] size-[29.33px] max-w-none"
+                          style={{ left: -app.inset }}
+                        />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <button
                 type="button"
                 aria-label="툴 연결 추가"
+                onClick={() => setProfileTab("서비스 연결")}
                 className="flex size-[22px] items-center justify-center rounded-[16px] bg-canvas"
               >
                 <svg width="8" height="8" viewBox="0 0 8 8" fill="none" className="overflow-visible" aria-hidden>

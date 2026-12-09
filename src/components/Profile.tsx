@@ -311,6 +311,16 @@ function ServicesTabView() {
 
 // 연결 해제 확인 창: 설정 창 판(Modal의 relative 판) 위를 덮는다. 디자인(다현) 전 임시 모양 — 설정 창 색·모서리를 따랐다
 function DisconnectConfirm({ name, onCancel, onConfirm }: { name: string; onCancel: () => void; onConfirm: () => void }) {
+  // Esc는 확인 창만 닫는다: 설정 창(Modal)은 document에서 Esc를 듣기 때문에, 그보다 먼저(window 캡처) 받아 전파를 멈춘다
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      onCancel();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onCancel]);
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/20" onClick={onCancel}>
       <div

@@ -9,7 +9,7 @@ import {
   groupMyRecords,
   type OnboardingProject,
 } from "@/lib/onboarding/actions";
-import { uploadSample } from "./actions";
+import { setNotionStatus, uploadSample } from "./actions";
 
 /*
  * 온보딩 시험 (로컬 개발 전용)
@@ -215,6 +215,28 @@ export default function OnboardingLab({ samples, user }: { samples: string[]; us
           )}
         </section>
       )}
+
+      <section className={box}>
+        <h2 className="font-bold">+ 노션 연결 상태 시험 — getConnections · getReconnectAlerts</h2>
+        <p className={sub}>노션 키 없이 내 노션 연결 줄만 바꿔요. 끊긴 상태로 만든 뒤 Profile 서비스 연결·알림에서 ‘연결 확인 필요’가 보이는지 확인</p>
+        <div className="mt-[10px] flex flex-wrap gap-[8px]">
+          {([["error", "끊긴 상태 만들기"], ["on", "연결됨으로"], ["off", "해제됨으로"]] as const).map(([status, label]) => (
+            <button
+              key={status}
+              className={btn}
+              disabled={pending || !user}
+              onClick={() =>
+                run(`노션 ${label}`, async () => {
+                  const r = await setNotionStatus(status);
+                  say(r.ok ? `노션 연결 상태 → ${status}` : `실패: ${r.message}`);
+                })
+              }
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
 
       <pre className="rounded-[14px] bg-[#292c2d] p-[14px] text-[12px] leading-[1.6] whitespace-pre-wrap text-white/85">
         {log.join("\n") || "기록"}
