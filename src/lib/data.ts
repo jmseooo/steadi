@@ -7,6 +7,7 @@ import { BRIEFINGS, CHANGES, HISTORY, HOME_PROJECTS, type BriefingItem, type Cha
 import type { ConnectedCardData } from "@/components/project-detail/Cards";
 import { PROJECT_DETAILS, PROJECT_LIST, type ProjectDetailData, type ProjectListItem } from "@/components/project-detail/data";
 import { readConnection } from "@/lib/db/connection";
+import { readReconnectAlerts, type ReconnectAlert } from "@/lib/db/connections";
 import { readBriefings, readCallName, readGrowthCards, readMoment, readMoments, readStory } from "@/lib/db/growth";
 import { readHome } from "@/lib/db/home";
 import { listProjects, readProject } from "@/lib/db/projects";
@@ -109,3 +110,16 @@ export async function getConnectionData(): Promise<ConnectionData> {
   if (db) return readConnection(db);
   return { projects: CONNECTION_PROJECTS, feedbacks: FEEDBACKS, dots: DOTS, today: "2026-10-27" };
 }
+
+// ─── 연결 상태 ───
+
+/**
+ * 다시 연결이 필요한 서비스 (노션 연결이 끊겼을 때). 알림·Profile 서비스 연결 화면에서 "다시 연결" 안내에 쓴다.
+ * href로 보내면 노션 허용 화면을 거쳐 next로 돌아오고, 연결이 다시 정상이 된다. 시연(로그인 안 함)은 빈 목록.
+ * 안내 문구·위치는 디자인 확인(#5) 후 화면 담당이 붙인다.
+ */
+export async function getReconnectAlerts(next = "/"): Promise<ReconnectAlert[]> {
+  const db = await dbSession();
+  return db ? readReconnectAlerts(db, next) : [];
+}
+
