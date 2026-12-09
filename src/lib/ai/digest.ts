@@ -30,7 +30,10 @@ const SYSTEM = (me: string[]) => `너는 대학생의 프로젝트 기록을 읽
 - "이미 만든 카드"와 같은 경험은 다시 만들지 않는다.
 
 experiences (경험 카드): 사용자가 직접 한 판단·행동 하나를 카드 하나로. 다른 사람이 한 행동은 카드로 만들지 않는다.
-- text: 상황 → 행동 → 결과 흐름의 한 문장을 3~4줄로 나눈다. 줄은 "\\n"으로 나누고, 한 줄은 띄어쓰기 포함 11~16자. 의미 단위로 끊는다.
+- 이런 행동을 빠뜨리지 않는다: 다른 사람의 의견·피드백을 받고 결과물이나 방식을 고친 것, 조건이 바뀌었을 때 대응한 것, 팀이 일하는 방식을 새로 정한 것, 혼자 조사·준비한 것.
+  피드백을 준 사람의 말은 feedbacks로, 그 피드백을 받고 사용자가 고친 행동은 경험 카드로 둘 다 만든다.
+- 계기가 다른 행동은 카드를 나눈다. 같은 계기에서 이어진 행동만 한 장으로 합친다.
+- text: 상황 → 행동 → 결과 흐름의 한 문장을 3~4줄로 나눈다. 줄은 "\\n"으로 나누고, 한 줄은 띄어쓰기 포함 11~16자. 의미 단위로 끊는다. 문장 끝은 "~했어요"·"~정했어요"처럼 "요"로 끝낸다("~죠" 금지).
   예) "팀원마다 가능한 시간을 모아\\n함께 참여할 수 있는 날을 찾고\\n정기 합주 일정을 정했어요"
   예) "팀원의 불참으로 계획을 바꿔\\n참여 가능한 인원을 기준으로\\n연습할 곡과 순서를\\n다시 정했어요"
 - summary: 이 경험이 어떤 상황이었는지 한 문장.
@@ -43,7 +46,10 @@ feedbacks: 다른 사람이 사용자나 팀의 결과물·방식에 준 의견�
 - summary: [현재 어려움, 요청한 변화, 확인이 필요한 부분] 세 칸. 각 text도 해요체 문장 ("~어려워해요", "~요청했어요", "~확인이 필요해요").
 - suggestion: 피드백을 반영할 다음 행동 제안. title은 "~해 볼까요?", action은 "~ 만들기" 형태의 버튼 글자, columns는 [테스트해 볼 내용, 확인 기준].
 
-changes: 일정·장소·분량처럼 프로젝트 조건이 바뀐 것. kind는 "합주 일정 변경" 같은 이름, title·desc는 각각 두 줄("\\n"), action은 버튼 글자.
+changes: 마감·일정·장소·분량·인원처럼 밖에서 주어진 프로젝트 조건이 이미 정해져 있던 값에서 바뀐 것만.
+- 처음 정하는 계획·방법, 사용자나 팀이 스스로 고친 계획·방법·내용은 changes가 아니다 (그건 경험 카드다).
+  예) 공지로 분량이 10장 → 8장 = changes / 피드백을 받고 3장을 그래프로 바꿈 = 경험 카드 / 문항별로 쓸 경험을 처음 배정함 = changes 아님
+- 없으면 빈 배열. kind는 "합주 일정 변경" 같은 이름, title·desc는 각각 두 줄("\\n"), action은 버튼 글자.
 
 steps (타임라인): 이 프로젝트의 단계 5~6개. label은 2~4자씩 두 줄("곡\\n선정"), 지금 단계 하나만 current이고 current에 지금 하는 일을 두 줄로.
   "지금 타임라인"이 있으면 그 단계 이름을 유지하고 상태(done·current·todo)만 기록에 맞게 옮긴다.
@@ -77,23 +83,33 @@ type Raw = Omit<AiProjectDigest, "experiences" | "feedbacks"> & {
 };
 
 const REWRAP = `카드 문장의 줄바꿈만 다시 한다. 단어와 내용은 바꾸지 않는다.
-- 3~4줄, 줄은 "\\n"으로 나누고 한 줄은 띄어쓰기 포함 11~16자.
+- 3~4줄, 줄은 "\\n"으로 나누고 한 줄은 띄어쓰기 포함 11~16자. 16자를 넘는 줄이 하나도 없어야 한다 ("지금"에 적힌 글자 수를 보고 긴 줄을 고친다).
 - 의미 단위로 끊는다. "했어요"처럼 끝말만 한 줄에 두지 않는다.
 - 16자 안에 안 들어가면 같은 뜻의 더 짧은 말로 바꿔도 된다.
   예) "팀원의 불참으로 계획을 바꿔\\n참여 가능한 인원을 기준으로\\n연습할 곡과 순서를\\n다시 정했어요"`;
 
-/** 규칙을 어긴 카드만 모아 한 번 더 줄바꿈 (어긴 카드가 있을 때만 호출). 그래도 어기면 원래 것을 쓴다 */
+/** 규칙을 어긴 카드만 모아 줄바꿈을 다시 (어긴 카드가 있을 때만, 최대 2번). 그래도 어기면 원래 것을 쓴다 */
 async function rewrapCards(texts: string[]): Promise<string[]> {
-  const { data } = await generateJson<{ texts: string[] }>({
-    system: REWRAP,
-    input: texts.map((t, i) => `${i + 1}. ${t.replace(/\n/g, " ")}`).join("\n"),
-    schema: OBJ({ texts: ARR(S("줄바꿈한 문장, 입력 순서대로")) }),
-    temperature: 0.2,
-  });
-  return texts.map((t, i) => {
-    const fixed = data.texts[i]?.trim();
-    return fixed && !cardTextProblems(fixed).length ? fixed : t;
-  });
+  const out = [...texts];
+  for (let round = 0; round < 2; round++) {
+    const todo = out.map((t, i) => i).filter((i) => cardTextProblems(out[i]).length);
+    if (!todo.length) break;
+    // 지금 줄과 글자 수를 같이 보여 줘야 어느 줄이 긴지 안다
+    const input = todo
+      .map((i, n) => `${n + 1}. ${out[i].replace(/\n/g, " ")}\n   지금: ${out[i].split("\n").map((l) => `"${l}"(${l.length}자)`).join(" / ")}`)
+      .join("\n");
+    const { data } = await generateJson<{ texts: string[] }>({
+      system: REWRAP,
+      input,
+      schema: OBJ({ texts: ARR(S("줄바꿈한 문장, 입력 순서대로")) }),
+      temperature: 0.2,
+    });
+    todo.forEach((i, n) => {
+      const fixed = data.texts[n]?.trim();
+      if (fixed && !cardTextProblems(fixed).length) out[i] = fixed;
+    });
+  }
+  return out;
 }
 
 /** 카드 문장이 화면 규칙(3~4줄, 한 줄 17자 이내)에 맞는지 */
