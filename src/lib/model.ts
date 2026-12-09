@@ -42,7 +42,8 @@ export type RawRecord = {
   sourceTitle: string; // 대화방·페이지 이름 ("밴드 동아리", "공모전 기획")
   url?: string; // 노션 페이지 등 원본 링크 (카톡은 없음)
   author?: string; // 단톡방에서 말한 사람
-  text: string;
+  text: string; // 사진은 사진 설명 글
+  mediaPath?: string; // 사진 기록의 Storage 경로 (photos 버킷 <user_id>/<id>.webp). 사진이 아니면 없음
   at: string;
   projectId?: string; // AI가 프로젝트로 묶은 뒤 채워진다
 };
