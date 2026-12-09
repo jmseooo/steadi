@@ -25,6 +25,7 @@ export type Feedback = { id: string; type: string; source: string; project: stri
 const DETAIL: FeedbackDetailBody = {
   title: "보컬 모니터링을 위한 자리 변경 요청",
   meta: "10.27(화) 18:00 · 노션 ‘합주 피드백’",
+  link: { href: "#", app: "notion" }, // 시연: 링크 모양만 (Figma 그대로)
   original:
     "“합주할 때 제가 A구간에 있으니까 드럼 소리가 너무 커서 제 목소리 모니터가 잘 안 돼요. 다음 연습부터는 C구간 쪽으로 옮겨서 해도 될까요? 앰프랑도 조금 떨어져 있으면 좋겠어요.”",
   summary: [

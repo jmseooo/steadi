@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { SOURCE_NAME, type SourceApp } from "@/lib/model";
 import { toneColors, type ProjectTone } from "./projectColors";
 
 export type FeedbackDetailData = {
@@ -10,6 +11,8 @@ export type FeedbackDetailData = {
   title: string;
   meta: string;
   original: string;
+  /** 원본으로 가는 링크 (노션 페이지 등). 카톡처럼 원본 주소가 없으면 비워서 링크를 숨긴다 */
+  link?: { href: string; app: SourceApp };
   summary: { label: string; text: string }[];
   suggestion: { title: string; desc: string; action: string; columns: { label: string; text: string }[] };
 };
@@ -66,16 +69,20 @@ export default function FeedbackDetail({ data, onClose }: { data: FeedbackDetail
         <section className="flex flex-col gap-[10px]">
           <div className="flex h-[20px] items-center gap-[10px] px-[6px]">
             <h3 className="text-[13px] leading-[17px] font-semibold">피드백 원문</h3>
-            <a href="#" className="group flex items-center gap-[6px]">
-              {/* 노션 아이콘 에셋은 그림자 여백 포함 40×32 (타일은 왼쪽 10px) */}
-              <span className="relative size-[20px]">
-                <Image src="/assets/icon-notion.png" alt="" width={40} height={32} className="absolute top-0 -left-[10px] h-[32px] w-[40px] max-w-none" />
-              </span>
-              <span className="text-[13px] leading-[17px] font-semibold text-ink-muted transition-colors duration-200 group-hover:text-ink-sub">
-                노션에서 열기
-              </span>
-              <Image src="/assets/btn-open-link.png" alt="" width={20} height={20} className="transition-[scale] duration-200 group-hover:scale-108" />
-            </a>
+            {data.link && (
+              <a href={data.link.href} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-[6px]">
+                {/* 노션 아이콘 에셋은 그림자 여백 포함 40×32 (타일은 왼쪽 10px). 다른 앱 아이콘은 아직 없어 글자만 */}
+                {data.link.app === "notion" && (
+                  <span className="relative size-[20px]">
+                    <Image src="/assets/icon-notion.png" alt="" width={40} height={32} className="absolute top-0 -left-[10px] h-[32px] w-[40px] max-w-none" />
+                  </span>
+                )}
+                <span className="text-[13px] leading-[17px] font-semibold text-ink-muted transition-colors duration-200 group-hover:text-ink-sub">
+                  {SOURCE_NAME[data.link.app]}에서 열기
+                </span>
+                <Image src="/assets/btn-open-link.png" alt="" width={20} height={20} className="transition-[scale] duration-200 group-hover:scale-108" />
+              </a>
+            )}
           </div>
           <p className="rounded-[16px] bg-canvas px-[20px] py-[14px] text-[14px] leading-[21px] font-medium text-[#47484c]">
             {data.original}
