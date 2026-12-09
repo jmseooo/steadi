@@ -9,7 +9,9 @@ import { SOURCE_NAME, type SourceApp } from "@/lib/model";
 import { digestNewProjects, groupMyRecords, type OnboardingProject } from "@/lib/onboarding/actions";
 import { track } from "@/lib/ut";
 import type { ProfileService } from "../profileData";
+import { KAKAO_UPLOAD_READY } from "@/lib/kakao/upload";
 import GoalChat from "./GoalChat";
+import KakaoUpload from "./KakaoUpload";
 import {
   DEVICE_PROGRESS,
   FIND_PROGRESS,
@@ -34,7 +36,7 @@ import {
   type StepState,
 } from "./ui";
 
-type Step = "login" | "welcome" | "method" | "device" | "service" | "finding" | "found" | "goal" | "digest" | "done";
+type Step = "login" | "welcome" | "method" | "device" | "service" | "kakao" | "finding" | "found" | "goal" | "digest" | "done";
 
 // 진행 막대: 시작 방식·기기 연결 1/3, 서비스 연결·프로젝트 찾기 2/3, 이후 꽉 참
 const PROGRESS: Record<Step, number> = {
@@ -43,6 +45,7 @@ const PROGRESS: Record<Step, number> = {
   method: 1 / 3,
   device: 1 / 3,
   service: 2 / 3,
+  kakao: 2 / 3,
   finding: 2 / 3,
   found: 1,
   goal: 1,
@@ -120,6 +123,8 @@ export default function Onboarding({ debug = {}, live }: { debug?: OnboardingDeb
     debug.step && debug.step in PROGRESS ? (debug.step as Step) : (live?.step ?? (live ? "welcome" : "login")),
   );
   const [found, setFound] = useState<FindState | null>(null);
+  // 카톡 파일을 올리고 돌아왔을 때 서비스 목록에 보일 한 줄 (노션 결과 한 줄보다 나중 것이 보인다)
+  const [kakaoNotice, setKakaoNotice] = useState<OnboardingLive["notice"]>();
   const [methods, setMethods] = useState<string[]>(debug.modal ? ["device"] : []);
   const [askPermission, setAskPermission] = useState(Boolean(debug.modal));
   const [services, setServices] = useState<ServiceId[]>(["notion", "kakao"]);
@@ -317,7 +322,19 @@ export default function Onboarding({ debug = {}, live }: { debug?: OnboardingDeb
           onChange={setServices}
           onPrev={() => setStep("method")}
           onNext={() => (live ? findProjects() : setStep("finding"))}
-          live={live}
+          live={live && { ...live, notice: kakaoNotice ?? live.notice }}
+          onKakao={() => setStep("kakao")}
+        />
+      )}
+
+      {step === "kakao" && (
+        <KakaoUpload
+          onCancel={() => setStep("service")}
+          onSaved={(text) => {
+            setKakaoNotice({ ok: true, text });
+            setStep("service");
+            router.refresh(); // 카카오톡 연결 상태를 다시 읽는다
+          }}
         />
       )}
 
@@ -753,14 +770,16 @@ function ServiceSelect({
   onPrev,
   onNext,
   live,
+  onKakao,
 }: {
   selected: ServiceId[];
   onChange: (ids: ServiceId[]) => void;
   onPrev: () => void;
   onNext: () => void;
   live?: OnboardingLive;
+  onKakao: () => void;
 }) {
-  if (live) return <ServiceConnect live={live} onPrev={onPrev} onNext={onNext} />;
+  if (live) return <ServiceConnect live={live} onPrev={onPrev} onNext={onNext} onKakao={onKakao} />;
   const all = selected.length === SERVICES.length;
   const toggle = (id: ServiceId) =>
     onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
@@ -842,7 +861,17 @@ function ServiceIcon({ src }: { src: string }) {
 
 // 실제 서비스 연결 (로그인한 사용자): 체크 대신 서비스마다 연결 상태와 연결 버튼.
 // 연결하기 → 그 서비스 허용 화면 → 이 화면으로 돌아와 결과 한 줄. 연결 흐름이 아직 없는 서비스는 "준비 중"
-function ServiceConnect({ live, onPrev, onNext }: { live: OnboardingLive; onPrev: () => void; onNext: () => void }) {
+function ServiceConnect({
+  live,
+  onPrev,
+  onNext,
+  onKakao,
+}: {
+  live: OnboardingLive;
+  onPrev: () => void;
+  onNext: () => void;
+  onKakao: () => void; // 카톡은 허용 화면 대신 파일 올리기 화면 (여러 번 올릴 수 있다)
+}) {
   const rows = SERVICES.map((s) => ({ ...s, conn: live.services.find((c) => c.key === SOURCE_OF[s.id]) }));
   const connected = rows.filter((r) => r.conn?.state === "on").length;
   const link = "flex h-[32px] items-center rounded-[10px] px-[12px] text-[13px] leading-[19.5px] font-semibold hover:scale-[1.04]";
@@ -873,7 +902,14 @@ function ServiceConnect({ live, onPrev, onNext }: { live: OnboardingLive; onPrev
                   <ServiceIcon src={icon} />
                   {name}
                 </span>
-                {conn?.state === "on" ? (
+                {id === "kakao" && KAKAO_UPLOAD_READY ? (
+                  <span className="flex items-center gap-[10px]">
+                    {conn?.state === "on" && <span className="text-[13px] leading-[19.5px] font-semibold text-ink-muted">연결됨</span>}
+                    <button type="button" onClick={onKakao} className={`${link} bg-ink text-white`}>
+                      {conn?.state === "on" ? "더 올리기" : "파일 올리기"}
+                    </button>
+                  </span>
+                ) : conn?.state === "on" ? (
                   <span className="flex items-center gap-[6px] text-[13px] leading-[19.5px] font-semibold text-ink-muted">
                     <span className="flex size-[16px] items-center justify-center rounded-full bg-ink">
                       <CheckIcon className="scale-75" />
