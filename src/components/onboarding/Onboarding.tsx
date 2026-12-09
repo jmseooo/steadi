@@ -367,16 +367,16 @@ const ScaleContext = createContext(1);
 // 1440×810 Figma 프레임을 창에 맞춘다.
 // 내용은 잘리지 않게 창 안에 들어오도록(축소만), 배경·어두운 막은 창 전체를 빈틈없이 덮는다.
 // 회원가입 (Figma "로그인" 154:7359): 소셜 버튼은 그림만 — 어떤 버튼을 눌러도 다음(안녕하세요)으로
+// 애플 로그인은 MVP에서 뺐다 (디자인 확인 #5): 버튼 두 개, 빠진 한 줄(56px)의 반만큼 아래로 내려 가운데 유지
 const SOCIAL = [
   // Figma: 카카오만 아이콘·글자 간격 0
   { id: "kakao", label: "카카오로 회원가입", className: "bg-[#fae64d] text-ink" },
   { id: "google", label: "구글로 회원가입", className: "gap-[10px] border border-toggle bg-white text-ink" },
-  { id: "apple", label: "애플로 회원가입", className: "gap-[10px] bg-ink text-white" },
 ] as const;
 
 function Login({ onNext }: { onNext: () => void }) {
   return (
-    <div className="absolute top-[226px] left-[545px] flex w-[350px] flex-col gap-[70px]">
+    <div className="absolute top-[254px] left-[545px] flex w-[350px] flex-col gap-[70px]">
       <div className="flex flex-col items-center gap-[15px]">
         <Image src="/assets/onboarding/logo-lg.png" alt="Steadi" width={209} height={42} priority className="mr-[10px] h-[42px] w-[208.5px]" />
         <p className="text-[16px] leading-[23.2px] font-semibold text-ink-muted">스테디에 오신 것을 환영합니다</p>

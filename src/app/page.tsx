@@ -1,13 +1,13 @@
 import Gnb from "@/components/Gnb";
 import HomeScreen from "@/components/home/HomeScreen";
-import { getHomeData } from "@/lib/data";
+import { getHomeData, getReconnectAlerts } from "@/lib/data";
 
 export default async function Home() {
-  const data = await getHomeData();
+  const [data, reconnect] = await Promise.all([getHomeData(), getReconnectAlerts("/")]);
   return (
     <>
       <Gnb active="Home" />
-      <HomeScreen data={data} />
+      <HomeScreen data={data} reconnect={reconnect} />
     </>
   );
 }

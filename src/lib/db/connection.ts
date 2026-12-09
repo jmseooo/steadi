@@ -57,6 +57,7 @@ export async function readConnection({ supabase }: Db): Promise<ConnectionData> 
         meta: `${t.md} ${t.hm} · ${f.meta}`, // Figma "10.27(화) 18:00 · 노션 ‘합주 피드백’"
         original: f.original,
         link: (f.record_ids ?? []).map((id) => urls.get(id)).find(Boolean),
+        origin: { app: f.source as SourceApp, label: f.meta }, // 링크가 없을 때(카톡 등) 누를 수 없는 출처 글자
         summary: f.summary,
         suggestion: f.suggestion,
       },

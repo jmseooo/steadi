@@ -9,11 +9,15 @@ import { Chip } from "./Changes";
 import { SOURCE_NAME, type HistoryItem, type HomeProjects, type Source } from "./data";
 
 // 스테디 히스토리 (Figma 100:3093): 450×484 흰 패널 안 목록을 스크롤, 아래 50px은 흰색으로 흐려진다
-const FILTERS = ["전체", "진행중", "완료"] as const;
-
+// 칩: MVP 히스토리는 끝난 일만 남아 "진행중·완료"가 의미 없어서 프로젝트별로 (디자인 확인 #5).
+// 주요 변경 사항처럼 개수를 붙이고, 항목이 있는 프로젝트만. 프로젝트 없는 일(서비스 연결 등)은 전체에만
 export default function History({ history, projects }: { history: HistoryItem[]; projects: HomeProjects }) {
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("전체");
-  const items = history.filter((h) => filter === "전체" || (filter === "완료") === Boolean(h.time));
+  const [filter, setFilter] = useState<string>("all");
+  const count = (p: string) => history.filter((h) => h.project === p).length;
+  const keys = ["all", ...Object.keys(projects).filter((p) => count(p) > 0)];
+  const labels = [`전체 ${history.length}`, ...keys.slice(1).map((p) => `${projects[p].name} ${count(p)}`)];
+  const current = keys.includes(filter) ? filter : "all";
+  const items = history.filter((h) => current === "all" || h.project === current);
 
   return (
     <section className="flex w-full shrink-0 flex-col gap-[18px] lg:w-[450px]">
@@ -26,15 +30,20 @@ export default function History({ history, projects }: { history: HistoryItem[];
             <circle cx="8" cy="4.9" r="0.85" fill="#8E8F93" />
           </svg>
         </h2>
-        <FilterChips items={FILTERS} value={filter} onChange={setFilter} height={34} />
+        <FilterChips
+          items={labels}
+          value={labels[keys.indexOf(current)]}
+          onChange={(label) => setFilter(keys[labels.indexOf(label)])}
+          height={34}
+        />
       </div>
 
       <div className="relative h-[484px] overflow-hidden rounded-[28px] bg-white">
         {items.length === 0 && (
           <EmptyState
             className="absolute inset-x-0 top-[200px] px-[25px]"
-            title={history.length === 0 ? "아직 스테디가 한 일이 없어요" : filter === "진행중" ? "진행 중인 일이 없어요" : "완료한 일이 없어요"}
-            desc={history.length === 0 ? "서비스를 연결하면 기록을 가져와 정리한 일이 여기에 쌓여요" : undefined}
+            title="아직 스테디가 한 일이 없어요"
+            desc="서비스를 연결하면 기록을 가져와 정리한 일이 여기에 쌓여요"
           />
         )}
         <ul className="flex h-full flex-col gap-[20px] overflow-y-auto px-[25px] pt-[22px] pb-[50px] [scrollbar-width:none]">

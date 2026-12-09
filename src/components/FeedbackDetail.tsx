@@ -11,8 +11,10 @@ export type FeedbackDetailData = {
   title: string;
   meta: string;
   original: string;
-  /** 원본으로 가는 링크 (노션 페이지 등). 카톡처럼 원본 주소가 없으면 비워서 링크를 숨긴다 */
+  /** 원본으로 가는 링크 (노션 페이지 등). 있으면 "노션에서 열기" */
   link?: { href: string; app: SourceApp };
+  /** 링크가 없을 때 보여 줄 출처 (카톡처럼 원본 주소가 없는 앱): 아이콘 + "카카오톡 ‘밴드 동아리’" (누를 수 없음) */
+  origin?: { app: SourceApp; label: string };
   summary: { label: string; text: string }[];
   suggestion: { title: string; desc: string; action: string; columns: { label: string; text: string }[] };
 };
@@ -69,19 +71,21 @@ export default function FeedbackDetail({ data, onClose }: { data: FeedbackDetail
         <section className="flex flex-col gap-[10px]">
           <div className="flex h-[20px] items-center gap-[10px] px-[6px]">
             <h3 className="text-[13px] leading-[17px] font-semibold">피드백 원문</h3>
-            {data.link && (
+            {data.link ? (
               <a href={data.link.href} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-[6px]">
-                {/* 노션 아이콘 에셋은 그림자 여백 포함 40×32 (타일은 왼쪽 10px). 다른 앱 아이콘은 아직 없어 글자만 */}
-                {data.link.app === "notion" && (
-                  <span className="relative size-[20px]">
-                    <Image src="/assets/icon-notion.png" alt="" width={40} height={32} className="absolute top-0 -left-[10px] h-[32px] w-[40px] max-w-none" />
-                  </span>
-                )}
+                <OriginIcon app={data.link.app} />
                 <span className="text-[13px] leading-[17px] font-semibold text-ink-muted transition-colors duration-200 group-hover:text-ink-sub">
                   {SOURCE_NAME[data.link.app]}에서 열기
                 </span>
                 <Image src="/assets/btn-open-link.png" alt="" width={20} height={20} className="transition-[scale] duration-200 group-hover:scale-108" />
               </a>
+            ) : (
+              data.origin && (
+                <span className="flex min-w-0 items-center gap-[6px]">
+                  <OriginIcon app={data.origin.app} />
+                  <span className="truncate text-[13px] leading-[17px] font-semibold text-ink-muted">{data.origin.label}</span>
+                </span>
+              )
             )}
           </div>
           <p className="rounded-[16px] bg-canvas px-[20px] py-[14px] text-[14px] leading-[21px] font-medium text-[#47484c]">
@@ -153,5 +157,31 @@ export default function FeedbackDetail({ data, onClose }: { data: FeedbackDetail
         <Image src="/assets/btn-close.png" alt="" width={102} height={102} className="pointer-events-none absolute -top-[26px] -left-[30px] size-[102px] max-w-none" />
       </button>
     </div>
+  );
+}
+
+// 피드백 원문 줄의 앱 아이콘 20px. 노션은 그림자 여백 포함 40×32 (타일은 왼쪽 10px),
+// 그 밖 앱은 GNB 앱 아이콘(흰 타일·그림자 여백 포함 96px)을 히스토리처럼 잘라 보인다. 아이콘이 없는 앱은 글자만
+const TILE: Partial<Record<SourceApp, string>> = {
+  calendar: "/assets/app-calendar.png",
+  drive: "/assets/app-drive.png",
+  photo: "/assets/app-photos.png",
+  slack: "/assets/app-slack.png",
+};
+
+function OriginIcon({ app }: { app: SourceApp }) {
+  if (app === "notion")
+    return (
+      <span className="relative size-[20px] shrink-0">
+        <Image src="/assets/icon-notion.png" alt="" width={40} height={32} className="absolute top-0 -left-[10px] h-[32px] w-[40px] max-w-none" />
+      </span>
+    );
+  if (app === "kakao") return <Image src="/assets/icon-kakao.png" alt="" width={20} height={20} className="size-[20px] shrink-0 rounded-[5px]" />;
+  const tile = TILE[app];
+  if (!tile) return null;
+  return (
+    <span className="relative size-[20px] shrink-0">
+      <Image src={tile} alt="" width={27} height={27} className="absolute -top-[3.33px] -left-[6.67px] size-[26.67px] max-w-none" />
+    </span>
   );
 }
