@@ -7,7 +7,8 @@ import { BRIEFINGS, CHANGES, HISTORY, HOME_PROJECTS, type BriefingItem, type Cha
 import type { ConnectedCardData } from "@/components/project-detail/Cards";
 import { PROJECT_DETAILS, PROJECT_LIST, type ProjectDetailData, type ProjectListItem } from "@/components/project-detail/data";
 import { readConnection } from "@/lib/db/connection";
-import { readReconnectAlerts, type ReconnectAlert } from "@/lib/db/connections";
+import { SERVICES, type ProfileService } from "@/components/profileData";
+import { readReconnectAlerts, readServiceConnections, type ReconnectAlert } from "@/lib/db/connections";
 import { readBriefings, readCallName, readGrowthCards, readMoment, readMoments, readStory } from "@/lib/db/growth";
 import { readHome } from "@/lib/db/home";
 import { listProjects, readProject } from "@/lib/db/projects";
@@ -121,5 +122,15 @@ export async function getConnectionData(): Promise<ConnectionData> {
 export async function getReconnectAlerts(next = "/"): Promise<ReconnectAlert[]> {
   const db = await dbSession();
   return db ? readReconnectAlerts(db, next) : [];
+}
+
+/**
+ * Profile > 서비스 연결 탭: 연결할 수 있는 서비스 전체와 내 연결 상태 (켜짐 = connections에 status 'on').
+ * 시연(로그인 안 함)은 가짜 목록 그대로. 설정 창은 모든 페이지의 GNB 안이라 page.tsx 대신
+ * 탭이 열릴 때 서버 액션(src/lib/profile/actions.ts)이 이 함수를 부른다.
+ */
+export async function getServiceConnections(): Promise<ProfileService[]> {
+  const db = await dbSession();
+  return db ? readServiceConnections(db, SERVICES) : SERVICES;
 }
 

@@ -1,8 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { startTransition, useEffect, useState } from "react";
+import { loadServiceConnections } from "@/lib/profile/actions";
 import Modal from "./Modal";
+import type { ProfileService } from "./profileData";
 
 // 프로필 (Figma "프로필" 153:4984): GNB 프로필 사진을 누르면 메뉴(153:5823),
 // 메뉴에서 프로필·서비스 연결·알림 설정을 누르면 설정 창(800×650)이 그 탭으로 열린다
@@ -169,25 +171,33 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
 
 const Divider = () => <hr className="mx-[17px] border-toggle" />;
 
-type Service = { key: string; name: string; medium?: true; state: "on" | "off" | "check" };
-const SERVICES: Service[] = [
-  { key: "kakao", name: "카카오톡", medium: true, state: "on" },
-  { key: "notion", name: "Notion", state: "on" },
-  { key: "calendar", name: "캘린더", medium: true, state: "on" },
-  { key: "drive", name: "Google Drive", state: "off" },
-  { key: "slack", name: "Slack", state: "check" },
-];
-
+// 서비스 목록·연결 상태는 데이터 함수 getServiceConnections에서 (로그인했으면 내 connections, 아니면 시연 목록).
+// 탭이 열릴 때마다 새로 읽는다. 받기 전에는 목록 칸을 비워 둔다 (잘못된 상태가 잠깐 보이지 않게)
 function ServicesTabView() {
-  const [on, setOn] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(SERVICES.map((s) => [s.key, s.state === "on"])),
-  );
+  const [services, setServices] = useState<ProfileService[]>([]);
+  const [on, setOn] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    let alive = true;
+    startTransition(async () => {
+      try {
+        const list = await loadServiceConnections();
+        if (!alive) return;
+        setServices(list);
+        setOn(Object.fromEntries(list.map((s) => [s.key, s.state === "on"])));
+      } catch (e) {
+        console.error("서비스 연결 목록을 못 읽었어요", e);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   return (
     <div className="flex h-full flex-col justify-between gap-[25px]">
       <div className="flex flex-col gap-[25px]">
         <Heading title="서비스 연결" desc="연결된 서비스에서 프로젝트 기록을 불러와요" />
         <ul className="flex flex-col gap-[16px]">
-          {SERVICES.map((s) => (
+          {services.map((s) => (
             <li key={s.key} className="flex flex-col gap-[16px]">
               <div className="flex items-center justify-between gap-[5px]">
                 <div className="flex items-center gap-[18px]">
