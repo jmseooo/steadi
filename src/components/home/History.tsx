@@ -30,10 +30,11 @@ export default function History({ history, projects }: { history: HistoryItem[];
         {history.length > 0 && <FilterChips items={FILTERS} value={filter} onChange={setFilter} height={34} />}
       </div>
 
-      <div className="relative h-[484px] overflow-hidden rounded-[28px] bg-white">
+      {/* 히스토리가 하나도 없으면 상자를 240px로 줄여 첫 화면에 홈 전체가 들어오게 하고, 빈 문구는 상자 가운데(위 98px) */}
+      <div className={`relative overflow-hidden rounded-[28px] bg-white ${history.length === 0 ? "h-[240px]" : "h-[484px]"}`}>
         {items.length === 0 && (
           <EmptyState
-            className="absolute inset-x-0 top-[200px] px-[25px]"
+            className={`absolute inset-x-0 px-[25px] ${history.length === 0 ? "top-[98px]" : "top-[200px]"}`}
             title={history.length === 0 ? "아직 스테디가 한 일이 없어요" : filter === "진행중" ? "진행 중인 일이 없어요" : "완료한 일이 없어요"}
             desc={history.length === 0 ? "서비스를 연결하면 기록을 가져와 정리한 일이 여기에 쌓여요" : undefined}
           />
