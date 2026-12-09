@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import EmptyState from "../EmptyState";
 import FilterChips from "../FilterChips";
 import { toneColors } from "../projectColors";
 import { Chip } from "./Changes";
@@ -29,6 +30,13 @@ export default function History({ history, projects }: { history: HistoryItem[];
       </div>
 
       <div className="relative h-[484px] overflow-hidden rounded-[28px] bg-white">
+        {items.length === 0 && (
+          <EmptyState
+            className="absolute inset-x-0 top-[200px] px-[25px]"
+            title={history.length === 0 ? "아직 스테디가 한 일이 없어요" : filter === "진행중" ? "진행 중인 일이 없어요" : "완료한 일이 없어요"}
+            desc={history.length === 0 ? "서비스를 연결하면 기록을 가져와 정리한 일이 여기에 쌓여요" : undefined}
+          />
+        )}
         <ul className="flex h-full flex-col gap-[20px] overflow-y-auto px-[25px] pt-[22px] pb-[50px] [scrollbar-width:none]">
           {items.map((h) => {
             const project = h.project ? projects[h.project] : undefined;

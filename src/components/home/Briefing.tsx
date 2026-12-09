@@ -254,6 +254,30 @@ function StorySection({ item, onClose, onNext }: { item: BriefingItem; onClose: 
 // 패널을 담는 칸의 폭 / 466 (데스크톱은 1)
 // 브리핑 재생 화면에서 돌아오면 묶음 칸이 새로 생기므로, 칸이 붙을 때마다 다시 잰다(콜백 ref).
 // 처음 한 번만 재면 사라지는 칸의 폭 0이 남아 카드가 0배로 안 보였다
+// 브리핑이 없을 때 (처음 가입했거나 아직 연결된 경험을 못 찾음): 같은 흰 판, 카드 자리 없이 문구만.
+// 새벽 배치가 연결된 경험을 찾으면 다음 날 아침부터 브리핑이 보인다
+export function BriefingEmpty({ name }: { name: string }) {
+  return (
+    <section aria-label="오늘의 브리핑" className="relative overflow-hidden rounded-[52px] bg-white break-keep lg:h-[300px]">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{ background: "radial-gradient(circle 946.5px at 78.875% 93.87%, rgba(166,196,255,0.25), transparent)" }}
+      />
+      <div className="relative flex flex-col gap-[24px] px-[24px] py-[40px] sm:px-[70px] sm:pt-[52px]">
+        <p className="text-[15px] leading-[19.5px] font-semibold text-ink-sub">오늘의 브리핑</p>
+        <div>
+          <p className="text-[20px] leading-[29px] font-semibold text-ink-sub">{name ? `${name}님의 경험 사이에서` : "내 경험 사이에서"}</p>
+          <h2 className="mt-[5px] text-[26px] leading-[1.4] font-bold sm:text-[32px] sm:leading-[44.8px]">아직 찾은 연결이 없어요</h2>
+          <p className="mt-[5px] text-[16px] leading-[1.45] text-ink-muted sm:text-[18px] sm:leading-[26.1px]">
+            서로 다른 프로젝트에서 비슷한 경험이 쌓이면 새벽 3시에 찾아 정리해 드릴게요
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function usePanelScale() {
   const [value, setValue] = useState(1);
   const ref = useCallback((el: HTMLDivElement | null) => {

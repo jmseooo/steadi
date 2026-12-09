@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import EmptyState from "../EmptyState";
 import FilterChips from "../FilterChips";
 import { ConnectedCard } from "../project-detail/Cards";
 import type { GrowthCard } from "./growthCards";
@@ -183,11 +184,13 @@ export default function GrowthHome({
   const active = cards[wrap(index)];
 
   // 연결된 경험: 카드 바퀴 + 아래 제목·화살표·자세히 보기·보관함
-  // 아직 연결된 경험이 없는 로그인 사용자: 임시 문구 (빈 화면 디자인은 다현 — docs/team/dahyun.md #5)
+  // 아직 연결된 경험이 없는 로그인 사용자: 빈 화면 문구 (다른 빈 화면과 같은 모양)
   const carousel = !active ? (
-    <p className="absolute top-[360px] left-0 w-[1440px] text-center text-[18px] leading-[28.8px] font-semibold text-ink-muted">
-      아직 연결된 경험이 없어요. 서로 다른 프로젝트에서 비슷한 경험이 쌓이면 새벽에 찾아 드릴게요.
-    </p>
+    <EmptyState
+      className="absolute top-[340px] left-0 w-[1440px]"
+      title="아직 연결된 경험이 없어요"
+      desc="서로 다른 프로젝트에서 비슷한 경험이 쌓이면 새벽에 찾아 드릴게요"
+    />
   ) : (
     <>
       {/* 카드 바퀴: 가운데에서 가까운 카드가 위로 */}
