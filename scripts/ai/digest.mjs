@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { fileURLToPath } from "node:url";
 
 process.loadEnvFile(new URL("../../.env.local", import.meta.url));
 const KEY = process.env.GEMINI_API_KEY;
@@ -13,7 +14,7 @@ const { values: opt, positionals } = parseArgs({
   allowPositionals: true,
   options: { me: { type: "string" }, project: { type: "string" }, goal: { type: "string" }, model: { type: "string" } },
 });
-const file = positionals[0] ?? new URL("./samples/kakao-band.txt", import.meta.url).pathname;
+const file = positionals[0] ?? fileURLToPath(new URL("./samples/kakao-band.txt", import.meta.url));
 const MODEL = opt.model ?? positionals[1] ?? "gemini-3.5-flash-lite";
 const ME = opt.me ?? "민서"; // 대화방에서 "나" — 실제로는 업로드할 때 사용자가 고른다
 const PROJECT = {
@@ -156,7 +157,7 @@ if (!res.ok) throw new Error(JSON.stringify(body.error ?? body));
 const digest = JSON.parse(body.candidates[0].content.parts.filter((p) => p.text).map((p) => p.text).join(""));
 const sec = ((performance.now() - t0) / 1000).toFixed(1);
 
-const outDir = new URL("./out/", import.meta.url).pathname;
+const outDir = fileURLToPath(new URL("./out/", import.meta.url)); // Windows에서도 맞는 경로 (pathname은 /C:/… 가 됨)
 fs.mkdirSync(outDir, { recursive: true });
 const outFile = path.join(outDir, `${path.basename(file, ".txt")}.${MODEL}.json`);
 fs.writeFileSync(outFile, JSON.stringify({ model: MODEL, records, digest }, null, 2));
