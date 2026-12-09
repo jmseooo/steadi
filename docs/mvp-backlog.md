@@ -143,6 +143,8 @@
 - [ ] 🟡 ② 사진 업로드: 사용자가 고른 사진만, 압축해서 Supabase Storage에 (사진 설명 글은 `raw_records`에)
 - [ ] 🟡 ⑤ Google 캘린더 일정 읽기 (읽기 전용) → `raw_records`
 - [ ] 🟡 Profile > 서비스 연결: 연결된 서비스 목록 보여 주기·해제 (`connections`)
+  - [x] **민서** 연결 해제 함수: 서버 액션 `disconnectService(service)` (`src/lib/connections/actions.ts`) → DB 함수 `disconnect_service`(004, Supabase 실행함). 연결은 `off`로 두고 토큰만 지움, 원본 기록·카드는 남김. 시연은 `{ ok: false, error: "demo" }`. 시험: 본인만 해제, 다른 사람·로그인 안 함 막힘, 다시 연결하면 `on` (2026-12-09)
+  - 해제 확인 창 문구에 "지금까지 가져온 기록과 경험 카드는 그대로 남아요" (모두 지우기는 회원 탈퇴)
 - [x] 🟡 **윤진** AI 결과 검수표: 카드마다 "기록에 있는 내용인가 / 내가 한 행동인가 / 줄바꿈이 Figma 같은가" — 프롬프트 고칠 근거로
 
 ## 다현 (화면)
