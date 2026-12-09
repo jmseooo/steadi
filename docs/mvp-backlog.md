@@ -142,7 +142,7 @@
 - [ ] 🟡 ② AI 대화 파일 파서: ChatGPT·Claude 내보내기 파일(JSON)을 읽어 카톡 파서와 같은 모양으로 → 저장 함수로 넣기
 - [ ] 🟡 ② 사진 업로드: 사용자가 고른 사진만, 압축해서 Supabase Storage에 (사진 설명 글은 `raw_records`에)
 - [ ] 🟡 ⑤ Google 캘린더 일정 읽기 (읽기 전용) → `raw_records`
-- [ ] 🟡 **윤진** Profile > 서비스 연결: 연결된 서비스 목록 보여 주기·해제 (`connections`)
+- [x] 🟡 **윤진** Profile > 서비스 연결: 연결된 서비스 목록 보여 주기·해제 (`connections`)
   - [x] **민서** 연결 해제 함수: 서버 액션 `disconnectService(service)` (`src/lib/connections/actions.ts`) → DB 함수 `disconnect_service`(004, Supabase 실행함). 연결은 `off`로 두고 토큰만 지움, 원본 기록·카드는 남김. 시연은 `{ ok: false, error: "demo" }`. 시험: 본인만 해제, 다른 사람·로그인 안 함 막힘, 다시 연결하면 `on` (2026-12-09)
   - [x] **윤진** 토글로 실제 해제 (PR #9): 끄기 → 확인 창("지금까지 가져온 기록과 경험 카드는 그대로 남아요", Esc·취소면 켜짐 그대로) → `disconnectService`, 실패하면 켜짐으로 되돌리고 안내. 켜기 → 노션은 연결 화면, 연결 방법이 없는 서비스는 "아직 연결할 수 없어요". 시연은 화면에서만. 확인 창은 임시 모양(디자인 확인 #5)
   - [x] **민서** 연결 목록 데이터 함수 `getConnections(next)` → `[{ service, name, status: on·off·error, connectHref? }]`. Profile 서비스 연결과 GNB 앱 아이콘이 같이 쓴다 (지금 둘 다 각자 가짜 목록). 시연은 Profile 가짜 목록과 같은 상태 (2026-12-09)
