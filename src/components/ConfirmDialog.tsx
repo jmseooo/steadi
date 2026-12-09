@@ -41,27 +41,42 @@ export default function ConfirmDialog({
   }, [onCancel, pending]);
 
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/20 p-[16px]" onClick={() => !pending && onCancel()}>
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/20 p-[16px]"
+      onClick={() => !pending && onCancel()}
+    >
       <div
         role="alertdialog"
         aria-modal
         aria-labelledby="confirm-title"
         aria-describedby="confirm-desc"
         onClick={(e) => e.stopPropagation()}
-        className="flex min-h-[280px] w-[430px] max-w-full flex-col items-center rounded-[42px] bg-white/95 px-[35px] pt-[84px] pb-[35px] shadow-[inset_0_0_50px_5px_#fff,0_4px_50px_rgba(0,0,0,0.12)] backdrop-blur-[10px]"
+        className="flex min-h-[280px] w-[430px] max-w-full flex-col items-center rounded-[42px] bg-white/95 px-[35px] pt-[56px] pb-[35px] shadow-[inset_0_0_50px_5px_#fff,0_4px_50px_rgba(0,0,0,0.12)] backdrop-blur-[10px]"
       >
-        <h2 id="confirm-title" className="text-[21px] leading-[29px] font-bold">
-          {title}
-        </h2>
-        <p id="confirm-desc" className="mt-[10px] text-center text-[14px] whitespace-pre-line leading-[20px] font-medium text-ink-muted">
-          {desc}
-        </p>
-        {error && (
-          <p role="alert" className="mt-[8px] text-center text-[13px] leading-[19px] font-medium text-[#ff4a65]">
-            {error}
+        {/* 글 묶음은 버튼 위 남는 공간의 가운데. 글이 길어져도(탈퇴 안내·오류) 버튼과 40px 이상 떨어지게 창이 늘어난다 */}
+        <div className="flex flex-1 flex-col items-center justify-center">
+          <h2
+            id="confirm-title"
+            className="text-[21px] leading-[29px] font-bold"
+          >
+            {title}
+          </h2>
+          <p
+            id="confirm-desc"
+            className="mt-[10px] text-center text-[14px] whitespace-pre-line leading-[20px] font-medium text-ink-muted"
+          >
+            {desc}
           </p>
-        )}
-        <div className="mt-auto flex w-full gap-[10px] pt-[20px]">
+          {error && (
+            <p
+              role="alert"
+              className="mt-[8px] text-center text-[13px] leading-[19px] font-medium text-[#ff4a65]"
+            >
+              {error}
+            </p>
+          )}
+        </div>
+        <div className="mt-[40px] flex w-full gap-[10px]">
           <button
             type="button"
             autoFocus
