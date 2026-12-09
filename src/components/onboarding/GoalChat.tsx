@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import FolderArt, { FolderTitle } from "../FolderArt";
 import { FOLLOW_UP, type FoundProject } from "./data";
 import { GradientText, StepIcon, type Accent } from "./ui";
+import { answerProjectGoal, askProjectGoal } from "@/lib/onboarding/actions";
 import { track } from "@/lib/ut";
 
 // 프로젝트 색별 목표 강조 말풍선·보내기 버튼 색 (Figma)
@@ -25,6 +26,9 @@ const opening = (p: FoundProject): Message => ({
   lines: [{ text: p.intro! }, { text: p.goal!, highlight: true }, { text: "이 목표로 시작할까요? 바꾸고 싶은 내용이 있으면 알려주세요." }],
 });
 
+// AI 실패 때 스테디의 답 (대화는 이어서 다시 보낼 수 있다)
+const failed = (message: string): Message => ({ from: "bot", lines: [{ text: `답을 정리하지 못했어요. ${message}` }] });
+
 // "이대로 진행할게"처럼 동의하는 말이면 목표 확정
 const isConfirm = (text: string) => /진행|좋아|시작|확정|그대로/.test(text) || /^(응|네|넹|ㅇㅇ)/.test(text);
 
@@ -33,11 +37,13 @@ export default function GoalChat({
   index,
   onNext,
   onThinking,
+  live = false,
 }: {
   projects: FoundProject[];
   index: number;
   onNext: () => void;
   onThinking?: (thinking: boolean) => void;
+  live?: boolean; // 로그인한 사용자: 되묻기·목표 다듬기를 AI(서버 액션)로, 다듬은 목표는 DB에 저장된다
 }) {
   const project = projects[index];
   const color = project.color!;
@@ -48,6 +54,8 @@ export default function GoalChat({
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState(0);
   const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false); // AI 답을 기다리는 중 (보내기 막음)
+  const [asked, setAsked] = useState<{ ask: string; first: string } | null>(null); // AI가 되물은 말과 그 전 내 답
   const scroller = useRef<HTMLDivElement>(null);
 
   // 다음 프로젝트로 넘어가면 대화를 새로 시작
@@ -58,6 +66,7 @@ export default function GoalChat({
     setDraft("");
     setTurns(0);
     setDone(false);
+    setAsked(null);
   }
 
   useEffect(() => {
@@ -72,10 +81,44 @@ export default function GoalChat({
 
   const send = () => {
     const text = draft.trim();
-    if (!text || done) return;
+    if (!text || done || busy) return;
     setDraft("");
     const mine: Message = { from: "me", text };
     track("goal_chat", { target: project.name, value: { text, confirm: isConfirm(text) } });
+
+    // 실제: 처음 바꾸고 싶다는 말 → AI가 되묻고, 그 답까지 받으면 → AI가 목표를 다듬어 저장한다
+    if (live && !isConfirm(text)) {
+      setMessages((m) => [...m, mine]);
+      setBusy(true);
+      onThinking?.(true);
+      const ask = async (): Promise<Message> => {
+        if (!asked) {
+          const r = await askProjectGoal(project.id);
+          if (!r.ok) return failed(r.message);
+          setAsked({ ask: r.ask, first: text });
+          return { from: "bot", lines: [{ text: r.ask }] };
+        }
+        const r = await answerProjectGoal(project.id, asked.ask, `${asked.first}\n${text}`);
+        if (!r.ok) return failed(r.message);
+        setAsked(null);
+        return {
+          from: "bot",
+          lines: [
+            { text: r.reflected },
+            { text: r.goal, highlight: true },
+            { text: "이 목표로 시작할까요? 바꾸고 싶은 내용이 있으면 알려주세요." },
+          ],
+        };
+      };
+      ask()
+        .catch(() => failed("잠시 뒤 다시 시도해 주세요."))
+        .then((reply) => {
+          setMessages((m) => [...m, reply]);
+          setBusy(false);
+          onThinking?.(false);
+        });
+      return;
+    }
 
     let reply: Message;
     if (isConfirm(text)) {
@@ -201,7 +244,7 @@ export default function GoalChat({
           <button
             type="submit"
             aria-label="보내기"
-            disabled={done}
+            disabled={done || busy}
             className="flex size-[40px] shrink-0 items-center justify-center rounded-full transition-colors duration-300"
             style={{ background: draft.trim() ? c.sendOn : "#fff", color: draft.trim() ? "#fff" : c.send }}
           >

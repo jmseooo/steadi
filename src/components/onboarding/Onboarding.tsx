@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import { createContext, use, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import FolderArt, { FolderTitle } from "../FolderArt";
 import { markOnboarded } from "../OnboardingGate";
+import { SOURCE_NAME, type SourceApp } from "@/lib/model";
+import { groupMyRecords, type OnboardingProject } from "@/lib/onboarding/actions";
 import { track } from "@/lib/ut";
+import type { ProfileService } from "../profileData";
 import GoalChat from "./GoalChat";
 import {
   DEVICE_PROGRESS,
@@ -14,11 +17,13 @@ import {
   GOAL_ORDER,
   METHODS,
   SERVICES,
+  type FoundProject,
   type ServiceId,
 } from "./data";
 import {
   BottomHint,
   Button,
+  CheckIcon,
   Checkbox,
   GradientText,
   Heading,
@@ -74,19 +79,86 @@ const AUTO_SEC = 3; // 다 끝나고 자동으로 넘어가기까지
 // 개발 중 화면 확인용 시작 상태 (/onboarding?step=service&goal=1&modal=1)
 export type OnboardingDebug = { step?: string; goal?: string; modal?: string };
 
-export default function Onboarding({ debug = {} }: { debug?: OnboardingDebug }) {
+/**
+ * 로그인한 사용자의 실제 온보딩 (page.tsx가 넘긴다. 없으면 전시 시연 그대로).
+ * services: 서비스마다 내 연결 상태와 연결 화면 주소 (getServiceConnections)
+ * notice: 연결 화면에서 돌아왔을 때 결과 한 줄 · step: 돌아왔으면 서비스 목록부터
+ */
+export type OnboardingLive = { services: ProfileService[]; notice?: { ok: boolean; text: string }; step?: "service" };
+
+// 프로젝트 찾기(AI 묶기) 결과
+type FindState =
+  | { status: "loading" }
+  | { status: "ok"; projects: FoundProject[] }
+  | { status: "error"; error: string; message: string };
+
+// 온보딩 서비스 id → connections.service
+const SOURCE_OF: Record<ServiceId, SourceApp> = {
+  notion: "notion",
+  slack: "slack",
+  drive: "drive",
+  photos: "photo",
+  calendar: "calendar",
+  kakao: "kakao",
+};
+
+// AI가 묶은 프로젝트 → 프로젝트 확인·목표 대화 화면 모양 (출처는 첫 기록 묶음: 노션 ‘공모전 기획’)
+const toFound = (p: OnboardingProject): FoundProject => ({
+  id: p.id,
+  name: p.name,
+  source: p.sources[0] ? `${SOURCE_NAME[p.sources[0].app]} ‘${p.sources[0].title}’` : `기록 ${p.records}개`,
+  color: p.color,
+  intro: p.intro,
+  goal: p.goal,
+});
+
+export default function Onboarding({ debug = {}, live }: { debug?: OnboardingDebug; live?: OnboardingLive }) {
   const router = useRouter();
-  const [step, setStep] = useState<Step>(debug.step && debug.step in PROGRESS ? (debug.step as Step) : "login");
+  // 로그인한 사용자는 회원가입 화면을 건너뛴다
+  const [step, setStep] = useState<Step>(
+    debug.step && debug.step in PROGRESS ? (debug.step as Step) : (live?.step ?? (live ? "welcome" : "login")),
+  );
+  const [found, setFound] = useState<FindState | null>(null);
   const [methods, setMethods] = useState<string[]>(debug.modal ? ["device"] : []);
   const [askPermission, setAskPermission] = useState(Boolean(debug.modal));
   const [services, setServices] = useState<ServiceId[]>(["notion", "kakao"]);
   const [picked, setPicked] = useState<string[]>(["marketing", "band", "resume", "english"]);
   const [goalIndex, setGoalIndex] = useState(Number(debug.goal ?? 0));
 
-  // 목표를 확인할 프로젝트: 고른 것 중 목표 데이터가 있는 것, Figma 순서대로
-  const goalProjects = GOAL_ORDER.map((id) => FOUND_PROJECTS.find((p) => p.id === id)!).filter((p) =>
-    picked.includes(p.id),
-  );
+  // 찾은 프로젝트: 실제는 AI가 묶은 것, 시연은 가짜 4개
+  const foundProjects = live ? (found?.status === "ok" ? found.projects : []) : FOUND_PROJECTS;
+  // 목표를 확인할 프로젝트: 고른 것만. 시연은 목표 데이터가 있는 것을 Figma 순서대로
+  const goalProjects = live
+    ? foundProjects.filter((p) => picked.includes(p.id))
+    : GOAL_ORDER.map((id) => FOUND_PROJECTS.find((p) => p.id === id)!).filter((p) => picked.includes(p.id));
+
+  // 실제: 연결한 서비스의 기록을 AI로 묶는다 (진행 화면은 결과가 올 때까지 마지막 단계에서 기다린다).
+  // 이미 묶은 기록은 다시 묶이지 않으므로, 앞에서 찾은 프로젝트는 남기고 새로 찾은 것만 더한다
+  const findProjects = () => {
+    const before = found?.status === "ok" ? found.projects : [];
+    setFound({ status: "loading" });
+    setStep("finding");
+    groupMyRecords()
+      .then((r) => {
+        if (r.ok) {
+          const added = r.projects.map(toFound).filter((p) => !before.some((b) => b.id === p.id));
+          setFound({ status: "ok", projects: [...before, ...added] });
+          setPicked((s) => [...s.filter((id) => before.some((b) => b.id === id)), ...added.map((p) => p.id)]);
+        } else if (r.error === "no-records" && before.length) {
+          setFound({ status: "ok", projects: before });
+        } else {
+          setFound({ status: "error", error: r.error, message: r.message });
+        }
+      })
+      .catch(() => setFound({ status: "error", error: "failed", message: "잠시 뒤 다시 시도해 주세요." }));
+  };
+  // 찾기 진행 화면의 설명: 연결된 서비스 이름 (실제) / 고른 서비스 이름 (시연)
+  const findDesc = live
+    ? (() => {
+        const on = SERVICES.filter((s) => live.services.some((c) => c.key === SOURCE_OF[s.id] && c.state === "on"));
+        return on.length ? `${joinKo(on.map((s) => s.short))}의 관련 기록을 함께 확인해요.` : "가져온 기록을 함께 확인해요.";
+      })()
+    : `${joinKo(services.map((id) => SERVICES.find((s) => s.id === id)!.short))}의 관련 기록을 함께 확인해요.`;
   const accent: Accent = step === "goal" ? (goalProjects[goalIndex]?.color ?? "default") : "default";
   const glowKey: GlowKey = step === "login" ? "login" : accent;
 
@@ -210,7 +282,8 @@ export default function Onboarding({ debug = {} }: { debug?: OnboardingDebug }) 
               </Button>
               <Button
                 disabled={methods.length === 0}
-                onClick={() => (methods.includes("device") ? setAskPermission(true) : setStep("service"))}
+                // 실제는 기기에서 찾기 없이 서비스 목록으로 (MVP에서 뺌)
+                onClick={() => (methods.includes("device") && !live ? setAskPermission(true) : setStep("service"))}
                 className="w-[85px]"
               >
                 다음
@@ -237,24 +310,31 @@ export default function Onboarding({ debug = {} }: { debug?: OnboardingDebug }) 
           selected={services}
           onChange={setServices}
           onPrev={() => setStep("method")}
-          onNext={() => setStep("finding")}
+          onNext={() => (live ? findProjects() : setStep("finding"))}
+          live={live}
         />
       )}
 
-      {step === "finding" && (
-        <ProgressScreen
-          key="finding"
-          titles={FIND_PROGRESS.titles}
-          desc={`${joinKo(services.map((id) => SERVICES.find((s) => s.id === id)!.short))}의 관련 기록을 함께 확인해요.`}
-          steps={FIND_PROGRESS.steps}
-          onCancel={() => setStep("service")}
-          onDone={() => setStep("found")}
-          onWorking={setProgressWorking}
-        />
+      {step === "finding" && found?.status === "error" ? (
+        <FindError error={found.error} message={found.message} onPrev={() => setStep("service")} onRetry={findProjects} />
+      ) : (
+        step === "finding" && (
+          <ProgressScreen
+            key="finding"
+            titles={FIND_PROGRESS.titles}
+            desc={findDesc}
+            steps={FIND_PROGRESS.steps}
+            hold={live && found?.status !== "ok"}
+            onCancel={() => setStep("service")}
+            onDone={() => setStep("found")}
+            onWorking={setProgressWorking}
+          />
+        )
       )}
 
       {step === "found" && (
         <FoundProjects
+          projects={foundProjects}
           picked={picked}
           onChange={setPicked}
           onPrev={() => setStep("service")}
@@ -274,7 +354,7 @@ export default function Onboarding({ debug = {} }: { debug?: OnboardingDebug }) 
               desc={"기록에서 프로젝트 목표를 정리했어요.\n바꾸고 싶은 내용은 대화로 알려주세요."}
             />
           </div>
-          <GoalChat projects={goalProjects} index={goalIndex} onNext={nextGoal} onThinking={setThinking} />
+          <GoalChat projects={goalProjects} index={goalIndex} onNext={nextGoal} onThinking={setThinking} live={Boolean(live)} />
           {/* 목표 확인을 건너뛰고 바로 완료 화면으로 (오른쪽 아래 1295·714, 95×46) */}
           <Button
             variant="secondary"
@@ -467,6 +547,7 @@ function ProgressScreen({
   onCancel,
   onDone,
   onWorking,
+  hold = false,
 }: {
   titles: string[];
   desc: string;
@@ -474,6 +555,7 @@ function ProgressScreen({
   onCancel: () => void;
   onDone: () => void;
   onWorking?: (working: boolean) => void;
+  hold?: boolean; // 실제 작업(AI 묶기)이 아직이면 마지막 단계를 '진행 중'으로 두고 기다린다
 }) {
   const [stage, setStage] = useState(0);
   const [left, setLeft] = useState(AUTO_SEC);
@@ -485,10 +567,10 @@ function ProgressScreen({
   }, [finished, onWorking]);
 
   useEffect(() => {
-    if (finished) return;
+    if (finished || (hold && stage >= steps.length - 1)) return;
     const t = setTimeout(() => setStage((s) => s + 1), STAGE_MS);
     return () => clearTimeout(t);
-  }, [stage, finished]);
+  }, [stage, finished, hold, steps.length]);
 
   useEffect(() => {
     if (!finished) return;
@@ -574,12 +656,15 @@ function ServiceSelect({
   onChange,
   onPrev,
   onNext,
+  live,
 }: {
   selected: ServiceId[];
   onChange: (ids: ServiceId[]) => void;
   onPrev: () => void;
   onNext: () => void;
+  live?: OnboardingLive;
 }) {
+  if (live) return <ServiceConnect live={live} onPrev={onPrev} onNext={onNext} />;
   const all = selected.length === SERVICES.length;
   const toggle = (id: ServiceId) =>
     onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
@@ -650,12 +735,120 @@ function ServiceSelect({
   );
 }
 
+// 서비스 아이콘 (에셋은 그림자 여백 포함 50px, 타일은 왼쪽 10·위 8px)
+function ServiceIcon({ src }: { src: string }) {
+  return (
+    <span className="relative size-[30px] shrink-0">
+      <Image src={src} alt="" width={50} height={50} className="absolute -top-[8px] -left-[10px] size-[50px] max-w-none" />
+    </span>
+  );
+}
+
+// 실제 서비스 연결 (로그인한 사용자): 체크 대신 서비스마다 연결 상태와 연결 버튼.
+// 연결하기 → 그 서비스 허용 화면 → 이 화면으로 돌아와 결과 한 줄. 연결 흐름이 아직 없는 서비스는 "준비 중"
+function ServiceConnect({ live, onPrev, onNext }: { live: OnboardingLive; onPrev: () => void; onNext: () => void }) {
+  const rows = SERVICES.map((s) => ({ ...s, conn: live.services.find((c) => c.key === SOURCE_OF[s.id]) }));
+  const connected = rows.filter((r) => r.conn?.state === "on").length;
+  const link = "flex h-[32px] items-center rounded-[10px] px-[12px] text-[13px] leading-[19.5px] font-semibold hover:scale-[1.04]";
+
+  return (
+    <div className="absolute top-[200px] left-[273px] flex h-[442px] w-[894px] flex-col justify-between">
+      <div className="flex justify-between">
+        <div className="flex w-[379px] flex-col gap-[16px]">
+          <Heading title="프로젝트를 찾을 서비스를 연결해 주세요" desc={"연결하기를 누르면 그 서비스에서 읽을 범위를 골라요.\n연결이 끝나면 이 화면으로 돌아와요."} />
+          {live.notice && (
+            <p role="status" className={`text-[14px] leading-[20px] font-semibold ${live.notice.ok ? "text-ink-sub" : "text-[#ff4a65]"}`}>
+              {live.notice.text}
+            </p>
+          )}
+        </div>
+
+        <div className="flex w-[360px] flex-col gap-[20px]">
+          <div className="flex h-[20px] items-center justify-between px-[5px]">
+            <span className="text-[14px] leading-[20px] font-medium text-ink-muted">
+              연결됨 ({connected}/{SERVICES.length})
+            </span>
+            <span className="text-[13px] leading-[18px] font-medium text-disabled">연결할 수 있는 서비스</span>
+          </div>
+          <ul className="flex flex-col gap-[20px]">
+            {rows.map(({ id, name, icon, conn }) => (
+              <li key={id} className="flex h-[31px] items-center justify-between px-[5px]">
+                <span className="flex items-center gap-[15px] text-[15px] leading-[21px] font-medium">
+                  <ServiceIcon src={icon} />
+                  {name}
+                </span>
+                {conn?.state === "on" ? (
+                  <span className="flex items-center gap-[6px] text-[13px] leading-[19.5px] font-semibold text-ink-muted">
+                    <span className="flex size-[16px] items-center justify-center rounded-full bg-ink">
+                      <CheckIcon className="scale-75" />
+                    </span>
+                    연결됨
+                  </span>
+                ) : conn?.href ? (
+                  // 서비스 허용 화면으로 페이지를 옮긴다 (서버 라우트라 Link 대신 a)
+                  <a href={conn.href} className={`${link} ${conn.state === "check" ? "bg-[#ff4a65]" : "bg-ink"} text-white`}>
+                    {conn.state === "check" ? "다시 연결" : "연결하기"}
+                  </a>
+                ) : (
+                  <span className={`${link} bg-[rgba(41,44,45,0.06)] text-disabled hover:scale-100`}>준비 중</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between">
+        <Button variant="secondary" className="w-[85px]" onClick={onPrev}>
+          이전
+        </Button>
+        {/* 연결 말고도 기록이 들어올 수 있어(카톡 파일 등) 버튼은 늘 켜 두고, 기록이 없으면 찾기 화면이 알려 준다 */}
+        <Button className="w-[240px]" onClick={onNext}>
+          가져온 기록에서 프로젝트 찾기
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+// 프로젝트 찾기 실패: 기록 없음·AI 바쁨·그 밖. 이전(서비스 목록) 또는 다시 시도
+function FindError({ error, message, onPrev, onRetry }: { error: string; message: string; onPrev: () => void; onRetry: () => void }) {
+  const [title, desc] =
+    error === "no-records"
+      ? ["아직 가져온 기록이 없어요", "서비스를 연결해 기록을 가져온 뒤\n다시 찾아 주세요."]
+      : error === "busy"
+        ? ["AI가 잠시 바빠요", "조금 뒤에 다시 시도해 주세요."]
+        : error === "login"
+          ? ["로그인이 필요해요", "다시 로그인한 뒤 시도해 주세요."]
+          : ["프로젝트를 찾지 못했어요", message || "잠시 뒤 다시 시도해 주세요."];
+  return (
+    <Frame
+      left={<Heading title={title} desc={desc} />}
+      right={null}
+      bottom={
+        <>
+          <Button variant="secondary" className="w-[85px]" onClick={onPrev}>
+            이전
+          </Button>
+          {error !== "no-records" && error !== "login" && (
+            <Button className="w-[130px]" onClick={onRetry}>
+              다시 시도
+            </Button>
+          )}
+        </>
+      }
+    />
+  );
+}
+
 function FoundProjects({
+  projects,
   picked,
   onChange,
   onPrev,
   onNext,
 }: {
+  projects: FoundProject[];
   picked: string[];
   onChange: (ids: string[]) => void;
   onPrev: () => void;
@@ -665,11 +858,11 @@ function FoundProjects({
     <div className="absolute top-[212px] left-[273px] flex h-[410px] w-[894px] flex-col justify-between">
       <div className="flex justify-between">
         <Heading
-          title={`기록에서 프로젝트 ${FOUND_PROJECTS.length}개를 찾았어요`}
+          title={`기록에서 프로젝트 ${projects.length}개를 찾았어요`}
           desc="앞으로 새 기록을 모을 프로젝트를 선택해 주세요."
         />
         <ul className="grid w-[449px] grid-cols-2 gap-x-[25px] gap-y-[30px]">
-          {FOUND_PROJECTS.map((p) => {
+          {projects.map((p) => {
             const on = picked.includes(p.id);
             return (
               <li key={p.id}>
