@@ -64,13 +64,17 @@ export const CHANGES: Change[] = [
   { id: "show-time", project: "blue", kind: "공연 시간 변경", title: "공연 시간이\n20분으로 줄었어요", desc: "기존 곡 구성에서 5분을 줄일\n조정안을 준비했어요", action: "곡 구성안 보기" },
 ];
 
-export type Source = "kakao" | "notion" | "calendar" | "drive";
+// manual: 스테디가 스스로 한 일 ("이어지는 경험 N개를 찾았어요" — 새벽 배치). 화면 이름은 "스테디"
+export type Source = "kakao" | "notion" | "calendar" | "drive" | "ai-chat" | "photo" | "manual";
 
 export const SOURCE_NAME: Record<Source, string> = {
   kakao: "카카오톡",
   notion: "노션",
   calendar: "캘린더",
   drive: "Google Drive",
+  "ai-chat": "AI 대화",
+  photo: "사진",
+  manual: "스테디",
 };
 
 // 스테디 히스토리: time이 없으면 진행 중. project가 없으면 프로젝트와 상관없는 기록
