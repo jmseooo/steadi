@@ -140,7 +140,8 @@
 
 - [x] 🟢 **윤진** 시험용 가짜 대화 만들기: `scripts/ai/samples/kakao-band.txt`처럼 마케팅 공모전·자기소개서·영어 스터디 각 20~30줄 → `node scripts/ai/digest.mjs [파일]`로 돌려 보기
 - [ ] 🟡 ② AI 대화 파일 파서: ChatGPT·Claude 내보내기 파일(JSON)을 읽어 카톡 파서와 같은 모양으로 → 저장 함수로 넣기
-- [ ] 🟡 ② 사진 업로드: 사용자가 고른 사진만, 압축해서 Supabase Storage에 (사진 설명 글은 `raw_records`에)
+- [ ] 🟡 **윤진** ② 사진 업로드: 사용자가 고른 사진만, 압축해서 Supabase Storage에 (사진 설명 글은 `raw_records`에)
+  - 민서와 정함: 기기에서 직접 골라 올림 · AI가 사진을 보고 설명을 쓰고 사용자가 고칠 수 있게 · Storage는 비공개 버킷, 자기 폴더만 올리고 보기 (`supabase/mvp/005_photos.sql` 초안을 PR로, 실행은 민서) · 사진↔기록 연결은 `raw_records`에 새 칸 `media_path` (`model.ts`도 같이)
 - [ ] 🟡 ⑤ Google 캘린더 일정 읽기 (읽기 전용) → `raw_records`
 - [x] 🟡 **윤진** Profile > 서비스 연결: 연결된 서비스 목록 보여 주기·해제 (`connections`)
   - [x] **민서** 연결 해제 함수: 서버 액션 `disconnectService(service)` (`src/lib/connections/actions.ts`) → DB 함수 `disconnect_service`(004, Supabase 실행함). 연결은 `off`로 두고 토큰만 지움, 원본 기록·카드는 남김. 시연은 `{ ok: false, error: "demo" }`. 시험: 본인만 해제, 다른 사람·로그인 안 함 막힘, 다시 연결하면 `on` (2026-12-09)
