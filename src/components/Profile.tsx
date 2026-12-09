@@ -1,10 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { startTransition, useEffect, useState } from "react";
+import { signOut } from "@/lib/auth";
 import { disconnectService } from "@/lib/connections/actions";
 import { loadServiceConnections } from "@/lib/profile/actions";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import Modal from "./Modal";
 import type { ProfileService } from "./profileData";
 
@@ -18,6 +20,12 @@ const EMAIL = "Steadi20261027@gmail.com";
 // 350×335 메뉴. 프로필 버튼 기준 왼쪽 -302 · 위 51 (Figma 프레임에서 버튼 1288,14 → 메뉴 986,65)
 // 프로필 버튼 위치(왼쪽 318px)를 기준으로 0.97배에서 커져 나온다 (닫힘은 더 빠르게)
 export function ProfileMenu({ open, onSelect }: { open: boolean; onSelect: (tab: ProfileTab) => void }) {
+  // Supabase 값이 없는 시연 환경엔 세션이 없으니 회원가입 화면으로만 보낸다
+  const router = useRouter();
+  const logout = () => {
+    if (isSupabaseConfigured) startTransition(() => signOut());
+    else router.push("/onboarding");
+  };
   const item = "w-fit text-[14px] leading-[20.3px] text-ink-muted transition-colors duration-200 hover:scale-100 hover:text-ink";
   return (
     <div
@@ -49,8 +57,8 @@ export function ProfileMenu({ open, onSelect }: { open: boolean; onSelect: (tab:
         <button type="button" role="menuitem" className={item} onClick={() => onSelect("알림 설정")}>
           알림 설정
         </button>
-        {/* 로그아웃·회원 탈퇴는 화면 미정 */}
-        <button type="button" role="menuitem" className={item}>
+        {/* 로그아웃: 세션을 지우고 회원가입 화면으로 (확인 창은 다현 할 일). 회원 탈퇴는 화면 미정 */}
+        <button type="button" role="menuitem" className={item} onClick={logout}>
           로그아웃
         </button>
         <button type="button" role="menuitem" className={item}>
