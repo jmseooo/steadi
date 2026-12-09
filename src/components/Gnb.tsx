@@ -35,9 +35,13 @@ const APPS: App[] = [
 // 툴 연결 묶음에 보일 앱: Profile 서비스 연결과 같은 데이터(getServiceConnections)에서 지금 연결된(on) 것만.
 // 연결된 게 없으면 빈 목록 → "+"만 보인다. 받기 전에도 빈 목록 (가짜 아이콘이 잠깐 보이지 않게).
 // 설정 창을 닫을 때마다 다시 읽는다 (거기서 연결을 끄면 바로 빠지게)
+// 마지막으로 받은 목록. 페이지를 옮길 때마다 GNB가 새로 그려져도 아이콘이 비었다가 나타나지 않게 이걸로 먼저 그린다
+// (브라우저 탭 안에서만 기억 — 새로고침하면 처음 한 번은 받을 때까지 빈다)
+let lastApps: App[] | null = null;
+
 function useConnectedApps(profileOpen: boolean): App[] {
   const pathname = usePathname();
-  const [apps, setApps] = useState<App[]>([]);
+  const [apps, setApps] = useState<App[]>(() => lastApps ?? []);
   useEffect(() => {
     if (profileOpen) return;
     let alive = true;
@@ -47,7 +51,8 @@ function useConnectedApps(profileOpen: boolean): App[] {
         if (!alive) return;
         const live = list.some((s) => s.live);
         const on = new Set(list.filter((s) => s.state === "on").map((s) => s.key));
-        setApps(live ? APPS.filter((a) => on.has(a.key)) : APPS);
+        lastApps = live ? APPS.filter((a) => on.has(a.key)) : APPS;
+        setApps(lastApps);
       } catch (e) {
         console.error("연결된 서비스를 못 읽었어요", e);
       }

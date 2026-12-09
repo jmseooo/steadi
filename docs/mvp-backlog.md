@@ -141,6 +141,9 @@
 - [x] 🟢 **윤진** 시험용 가짜 대화 만들기: `scripts/ai/samples/kakao-band.txt`처럼 마케팅 공모전·자기소개서·영어 스터디 각 20~30줄 → `node scripts/ai/digest.mjs [파일]`로 돌려 보기
 - [ ] 🟡 ② AI 대화 파일 파서: ChatGPT·Claude 내보내기 파일(JSON)을 읽어 카톡 파서와 같은 모양으로 → 저장 함수로 넣기
 - [ ] 🟡 ② 사진 업로드: 사용자가 고른 사진만, 압축해서 Supabase Storage에 (사진 설명 글은 `raw_records`에)
+  - [x] **민서** `005_photos.sql` Supabase 실행 (PR #10 윤진 초안): 비공개 `photos` 버킷·자기 폴더 정책·`raw_records.media_path`+주인 검사. 시험: 남의 폴더·png·공개 주소·남의 경로 모두 막힘 (2026-12-09)
+  - [ ] 🔴 **민서** `gemini.ts` 이미지 보내기 옵션 + 새벽 배치 "설명 없는 사진(text = '') → AI 설명 채우기"를 정리 앞에, 정리는 빈 글 기록 건너뛰기
+  - [ ] **민서** 회원 탈퇴 처리 때 Storage `photos/<user_id>/`도 지우기 (DB cascade는 파일을 안 지움)
 - [ ] 🟡 ⑤ Google 캘린더 일정 읽기 (읽기 전용) → `raw_records`
 - [x] 🟡 **윤진** Profile > 서비스 연결: 연결된 서비스 목록 보여 주기·해제 (`connections`)
   - [x] **민서** 연결 해제 함수: 서버 액션 `disconnectService(service)` (`src/lib/connections/actions.ts`) → DB 함수 `disconnect_service`(004, Supabase 실행함). 연결은 `off`로 두고 토큰만 지움, 원본 기록·카드는 남김. 시연은 `{ ok: false, error: "demo" }`. 시험: 본인만 해제, 다른 사람·로그인 안 함 막힘, 다시 연결하면 `on` (2026-12-09)
@@ -148,6 +151,7 @@
   - [x] **민서** 연결 목록 데이터 함수 `getConnections(next)` → `[{ service, name, status: on·off·error, connectHref? }]`. Profile 서비스 연결과 GNB 앱 아이콘이 같이 쓴다 (지금 둘 다 각자 가짜 목록). 시연은 Profile 가짜 목록과 같은 상태 (2026-12-09)
   - [x] **민서** 시험 페이지 `/dev/onboarding`에 노션 연결 상태 버튼 (끊긴 상태 만들기·연결됨·해제됨) — 노션 키 없이 "연결 확인 필요" 화면 시험
   - [x] **윤진** Profile 서비스 연결·GNB 앱 아이콘을 같은 데이터로: 민서 답(PR #9 댓글)대로 윤진의 `getServiceConnections`(서비스 전체 목록)로 맞춤. GNB는 연결됨(on)만, 없으면 "+"만(누르면 서비스 연결 탭). 시연은 그대로. `getConnections`는 PR #9 합친 뒤 민서가 지움
+  - [x] **민서** PR #9 합친 뒤 겹치는 `getConnections`·`serviceConnections.ts` 지움 (`getServiceConnections`로 통일), GNB 아이콘은 마지막 목록을 기억해 페이지를 옮길 때 비지 않게 (2026-12-09)
 - [x] 🟡 **윤진** AI 결과 검수표: 카드마다 "기록에 있는 내용인가 / 내가 한 행동인가 / 줄바꿈이 Figma 같은가" — 프롬프트 고칠 근거로
 
 ## 다현 (화면)
