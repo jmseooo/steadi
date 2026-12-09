@@ -1,8 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { startTransition, useEffect, useState } from "react";
+import { disconnectService } from "@/lib/connections/actions";
+import { loadServiceConnections } from "@/lib/profile/actions";
 import Modal from "./Modal";
+import type { ProfileService } from "./profileData";
 
 // 프로필 (Figma "프로필" 153:4984): GNB 프로필 사진을 누르면 메뉴(153:5823),
 // 메뉴에서 프로필·서비스 연결·알림 설정을 누르면 설정 창(800×650)이 그 탭으로 열린다
@@ -149,13 +153,14 @@ function Field({ label, defaultValue, type = "text", regular }: { label: string;
 }
 
 // 50×28 스위치: 켜짐 검정 바탕·흰 손잡이 오른쪽, 꺼짐 #d8dade 바탕·손잡이 왼쪽
-function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+function Toggle({ on, onChange, label, disabled }: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={on}
       aria-label={label}
+      disabled={disabled}
       onClick={() => onChange(!on)}
       className={`relative h-[28px] w-[50px] shrink-0 rounded-[21px] transition-colors duration-200 hover:scale-100 ${on ? "bg-ink" : "bg-line"}`}
     >
@@ -169,32 +174,94 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
 
 const Divider = () => <hr className="mx-[17px] border-toggle" />;
 
-type Service = { key: string; name: string; medium?: true; state: "on" | "off" | "check" };
-const SERVICES: Service[] = [
-  { key: "kakao", name: "카카오톡", medium: true, state: "on" },
-  { key: "notion", name: "Notion", state: "on" },
-  { key: "calendar", name: "캘린더", medium: true, state: "on" },
-  { key: "drive", name: "Google Drive", state: "off" },
-  { key: "slack", name: "Slack", state: "check" },
-];
-
+// 서비스 목록·연결 상태는 데이터 함수 getServiceConnections에서 (로그인했으면 내 connections, 아니면 시연 목록).
+// 탭이 열릴 때마다 새로 읽는다. 받기 전에는 목록 칸을 비워 둔다 (잘못된 상태가 잠깐 보이지 않게)
+// 끊긴 연결은 "다시 연결"을 누르면 그 서비스 허용 화면을 거쳐 지금 페이지로 돌아온다
+// 토글 (로그인한 실제 연결만. 시연 목록은 화면에서만 바뀐다):
+// - 끄기: 확인 창 → 확인하면 disconnectService (연결은 꺼짐으로 남고 토큰만 지움, 기록·카드는 그대로). 실패하면 켜짐으로 되돌리고 안내
+// - 켜기: 연결 흐름이 있으면(노션) 그 연결 화면으로, 없으면 켜지지 않고 "아직 연결할 수 없어요"를 잠깐 보여 준다
 function ServicesTabView() {
-  const [on, setOn] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(SERVICES.map((s) => [s.key, s.state === "on"])),
-  );
+  const pathname = usePathname();
+  const [services, setServices] = useState<ProfileService[]>([]);
+  const [on, setOn] = useState<Record<string, boolean>>({});
+  const [asking, setAsking] = useState<ProfileService | null>(null); // 해제 확인 창을 띄운 서비스
+  const [busy, setBusy] = useState<string | null>(null); // 해제 중인 서비스 (그동안 토글을 못 누름)
+  const [notice, setNotice] = useState<{ key: string; text: string; error?: true } | null>(null);
+
+  const show = (list: ProfileService[]) => {
+    setServices(list);
+    setOn(Object.fromEntries(list.map((s) => [s.key, s.state === "on"])));
+  };
+
+  useEffect(() => {
+    let alive = true;
+    startTransition(async () => {
+      try {
+        const list = await loadServiceConnections(pathname);
+        if (alive) show(list);
+      } catch (e) {
+        console.error("서비스 연결 목록을 못 읽었어요", e);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [pathname]);
+
+  // 안내 문구는 3초 뒤 사라진다
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 3000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  const toggle = (s: ProfileService, v: boolean) => {
+    if (!s.live) return setOn((o) => ({ ...o, [s.key]: v })); // 시연
+    if (!v) return setAsking(s);
+    if (s.href) window.location.assign(s.href); // 서버 경로라 페이지째 이동 (허용 화면 → 지금 페이지로 돌아옴)
+    else setNotice({ key: s.key, text: "아직 연결할 수 없어요" });
+  };
+
+  const disconnect = (s: ProfileService) => {
+    setAsking(null);
+    setBusy(s.key);
+    setOn((o) => ({ ...o, [s.key]: false }));
+    const fail = () => {
+      setOn((o) => ({ ...o, [s.key]: true }));
+      setNotice({ key: s.key, text: "연결을 해제하지 못했어요. 다시 시도해 주세요", error: true });
+    };
+    startTransition(async () => {
+      try {
+        const result = await disconnectService(s.key);
+        // demo: 그사이 로그아웃됨 → 화면에서만 끈다. not-connected: 이미 연결이 없음 → 꺼짐이 맞다
+        if (!result.ok && result.error === "failed") fail();
+        else if (result.ok) show(await loadServiceConnections(pathname)); // 다시 켤 주소(href)까지 새로 받기
+      } catch (e) {
+        console.error("서비스 연결을 해제하지 못했어요", e);
+        fail();
+      } finally {
+        setBusy(null);
+      }
+    });
+  };
+
   return (
     <div className="flex h-full flex-col justify-between gap-[25px]">
       <div className="flex flex-col gap-[25px]">
         <Heading title="서비스 연결" desc="연결된 서비스에서 프로젝트 기록을 불러와요" />
         <ul className="flex flex-col gap-[16px]">
-          {SERVICES.map((s) => (
+          {services.map((s) => (
             <li key={s.key} className="flex flex-col gap-[16px]">
               <div className="flex items-center justify-between gap-[5px]">
                 <div className="flex items-center gap-[18px]">
                   <Image src={`/assets/profile/svc-${s.key}.png`} alt="" width={42} height={42} className="size-[42px] rounded-[12px]" />
                   <div className="flex flex-col gap-[2px]">
                     <p className={`text-[15px] leading-[22.5px] ${s.medium ? "font-medium" : ""}`}>{s.name}</p>
-                    {s.state === "check" ? (
+                    {notice?.key === s.key ? (
+                      <p role="status" className={`text-[14px] leading-[21px] ${notice.error ? "text-[#ff4a65]" : "text-ink-muted"}`}>
+                        {notice.text}
+                      </p>
+                    ) : s.state === "check" ? (
                       <p className="text-[14px] leading-[21px] text-[#ff4a65]">연결 확인 필요</p>
                     ) : (
                       <p className="text-[14px] leading-[21px] text-ink-muted">{on[s.key] ? "연결됨" : "연결 해제됨"}</p>
@@ -202,14 +269,24 @@ function ServicesTabView() {
                   </div>
                 </div>
                 {s.state === "check" ? (
-                  <button
-                    type="button"
-                    className="h-[32px] rounded-[10px] bg-disabled px-[12px] text-[13px] leading-[19.5px] font-semibold text-white"
-                  >
-                    다시 연결
-                  </button>
+                  // 다시 연결 주소가 있으면 링크(서버 경로라 Link 대신 a — 페이지째 이동), 없으면(시연) 예전처럼 버튼
+                  s.href ? (
+                    <a
+                      href={s.href}
+                      className="flex h-[32px] items-center rounded-[10px] bg-disabled px-[12px] text-[13px] leading-[19.5px] font-semibold text-white"
+                    >
+                      다시 연결
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      className="h-[32px] rounded-[10px] bg-disabled px-[12px] text-[13px] leading-[19.5px] font-semibold text-white"
+                    >
+                      다시 연결
+                    </button>
+                  )
                 ) : (
-                  <Toggle label={`${s.name} 연결`} on={on[s.key]} onChange={(v) => setOn((o) => ({ ...o, [s.key]: v }))} />
+                  <Toggle label={`${s.name} 연결`} on={on[s.key]} disabled={busy === s.key} onChange={(v) => toggle(s, v)} />
                 )}
               </div>
               <Divider />
@@ -226,6 +303,62 @@ function ServicesTabView() {
         </svg>
         새 서비스 연결하기
       </button>
+
+      {asking && <DisconnectConfirm name={asking.name} onCancel={() => setAsking(null)} onConfirm={() => disconnect(asking)} />}
+    </div>
+  );
+}
+
+// 연결 해제 확인 창: 설정 창 판(Modal의 relative 판) 위를 덮는다. 디자인(다현) 전 임시 모양 — 설정 창 색·모서리를 따랐다
+function DisconnectConfirm({ name, onCancel, onConfirm }: { name: string; onCancel: () => void; onConfirm: () => void }) {
+  // Esc는 확인 창만 닫는다: 설정 창(Modal)은 document에서 Esc를 듣기 때문에, 그보다 먼저(window 캡처) 받아 전파를 멈춘다
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      onCancel();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onCancel]);
+  return (
+    <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/20" onClick={onCancel}>
+      <div
+        role="alertdialog"
+        aria-modal
+        aria-labelledby="disconnect-title"
+        aria-describedby="disconnect-desc"
+        onClick={(e) => e.stopPropagation()}
+        className="flex w-[360px] max-w-[calc(100%-32px)] flex-col gap-[20px] rounded-[28px] bg-white px-[28px] pt-[28px] pb-[24px] shadow-[0_4px_30px_rgba(0,0,0,0.06)]"
+      >
+        <div className="flex flex-col gap-[8px]">
+          <h4 id="disconnect-title" className="text-[17px] leading-[25px] font-semibold">
+            {name} 연결을 해제할까요?
+          </h4>
+          <p id="disconnect-desc" className="text-[14px] leading-[21px] text-ink-sub">
+            앞으로 새 기록을 가져오지 않아요.
+            <br />
+            지금까지 가져온 기록과 경험 카드는 그대로 남아요.
+          </p>
+        </div>
+        <div className="flex justify-end gap-[8px]">
+          <button
+            type="button"
+            autoFocus
+            onClick={onCancel}
+            className="h-[36px] rounded-[10px] bg-toggle px-[16px] text-[14px] leading-[19.6px] font-semibold text-ink-sub"
+          >
+            취소
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="h-[36px] rounded-[10px] bg-ink px-[16px] text-[14px] leading-[19.6px] font-semibold text-white"
+          >
+            연결 해제
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

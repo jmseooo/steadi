@@ -8,7 +8,8 @@ import type { ConnectedCardData } from "@/components/project-detail/Cards";
 import { PROJECT_DETAILS, PROJECT_LIST, type ProjectDetailData, type ProjectListItem } from "@/components/project-detail/data";
 import { DEMO_CONNECTIONS, type ServiceConnection } from "@/components/serviceConnections";
 import { readConnection } from "@/lib/db/connection";
-import { readConnections, readReconnectAlerts, type ReconnectAlert } from "@/lib/db/connections";
+import { SERVICES, type ProfileService } from "@/components/profileData";
+import { readConnections, readReconnectAlerts, readServiceConnections, type ReconnectAlert } from "@/lib/db/connections";
 import { readBriefings, readCallName, readGrowthCards, readMoment, readMoments, readStory } from "@/lib/db/growth";
 import { readHome } from "@/lib/db/home";
 import { listProjects, readProject } from "@/lib/db/projects";
@@ -132,5 +133,16 @@ export async function getConnections(next = "/"): Promise<ServiceConnection[]> {
 export async function getReconnectAlerts(next = "/"): Promise<ReconnectAlert[]> {
   const db = await dbSession();
   return db ? readReconnectAlerts(db, next) : [];
+}
+
+/**
+ * Profile > 서비스 연결 탭과 GNB 앱 아이콘(연결된 것만)이 같이 쓴다: 연결할 수 있는 서비스 전체와 내 연결 상태
+ * (켜짐 = connections에 status 'on'). 끊긴 연결은 "연결 확인 필요" + 다시 연결 주소(끝나면 next로 돌아옴).
+ * 시연(로그인 안 함)은 가짜 목록 그대로. 둘 다 모든 페이지의 GNB 안이라 page.tsx 대신
+ * 서버 액션(src/lib/profile/actions.ts)이 이 함수를 부른다. (getConnections와 겹침 → PR #9 합친 뒤 민서가 정리)
+ */
+export async function getServiceConnections(next = "/"): Promise<ProfileService[]> {
+  const db = await dbSession();
+  return db ? readServiceConnections(db, SERVICES, next) : SERVICES;
 }
 
