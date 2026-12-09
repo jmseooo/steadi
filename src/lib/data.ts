@@ -6,8 +6,9 @@ import { DEFAULT_STORY, STORIES, storySlugFor, SUGGESTIONS, type Story, type Sug
 import { BRIEFINGS, CHANGES, HISTORY, HOME_PROJECTS, type BriefingItem, type Change, type HistoryItem, type HomeProjects } from "@/components/home/data";
 import type { ConnectedCardData } from "@/components/project-detail/Cards";
 import { PROJECT_DETAILS, PROJECT_LIST, type ProjectDetailData, type ProjectListItem } from "@/components/project-detail/data";
+import { DEMO_CONNECTIONS, type ServiceConnection } from "@/components/serviceConnections";
 import { readConnection } from "@/lib/db/connection";
-import { readReconnectAlerts, type ReconnectAlert } from "@/lib/db/connections";
+import { readConnections, readReconnectAlerts, type ReconnectAlert } from "@/lib/db/connections";
 import { readBriefings, readCallName, readGrowthCards, readMoment, readMoments, readStory } from "@/lib/db/growth";
 import { readHome } from "@/lib/db/home";
 import { listProjects, readProject } from "@/lib/db/projects";
@@ -112,6 +113,16 @@ export async function getConnectionData(): Promise<ConnectionData> {
 }
 
 // ─── 연결 상태 ───
+
+/**
+ * 서비스 연결 목록 — Profile 서비스 연결 화면과 GNB 앱 아이콘이 같이 쓴다 (둘이 같은 상태를 보여 주게).
+ * status: on 연결됨 · off 연결 해제됨 · error 연결 확인 필요. connectHref로 보내면 노션 허용 화면을 거쳐 next로 돌아온다.
+ * 연결 해제는 lib/connections/actions의 disconnectService. 시연(로그인 안 함)은 지금 Profile의 가짜 목록과 같은 상태.
+ */
+export async function getConnections(next = "/"): Promise<ServiceConnection[]> {
+  const db = await dbSession();
+  return db ? readConnections(db, next) : DEMO_CONNECTIONS;
+}
 
 /**
  * 다시 연결이 필요한 서비스 (노션 연결이 끊겼을 때). 알림·Profile 서비스 연결 화면에서 "다시 연결" 안내에 쓴다.
