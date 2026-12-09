@@ -61,8 +61,8 @@ export default function Changes({ changes, projects: all }: { changes: Change[];
           ))}
         </ul>
       ) : (
-        // 옆 스테디 히스토리 빈 문구(빈 상자 위에서 98px)와 같은 높이 (lg에서 나란할 때)
-        <p className="pt-[80px] text-center text-[16px] leading-[20px] font-bold text-ink-sub lg:pt-[98px]">새로운 변경 사항이 없어요</p>
+        // 옆 스테디 히스토리 빈 문구(빈 상자 위에서 203px)와 같은 높이 (lg에서 나란할 때)
+        <p className="pt-[80px] text-center text-[16px] leading-[20px] font-bold text-ink-sub lg:pt-[203px]">새로운 변경 사항이 없어요</p>
       )}
     </section>
   );
