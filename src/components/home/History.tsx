@@ -30,12 +30,15 @@ export default function History({ history, projects }: { history: HistoryItem[];
             <circle cx="8" cy="4.9" r="0.85" fill="#8E8F93" />
           </svg>
         </h2>
-        <FilterChips
-          items={labels}
-          value={labels[keys.indexOf(current)]}
-          onChange={(label) => setFilter(keys[labels.indexOf(label)])}
-          height={34}
-        />
+        {/* 히스토리가 하나도 없으면 "전체 0" 칩만 남아 어색해서 숨긴다 */}
+        {history.length > 0 && (
+          <FilterChips
+            items={labels}
+            value={labels[keys.indexOf(current)]}
+            onChange={(label) => setFilter(keys[labels.indexOf(label)])}
+            height={34}
+          />
+        )}
       </div>
 
       <div className="relative h-[484px] overflow-hidden rounded-[28px] bg-white">

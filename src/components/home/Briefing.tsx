@@ -258,13 +258,13 @@ function StorySection({ item, onClose, onNext }: { item: BriefingItem; onClose: 
 // 새벽 배치가 연결된 경험을 찾으면 다음 날 아침부터 브리핑이 보인다
 export function BriefingEmpty({ name }: { name: string }) {
   return (
-    <section aria-label="오늘의 브리핑" className="relative overflow-hidden rounded-[52px] bg-white break-keep lg:h-[300px]">
+    <section aria-label="오늘의 브리핑" className="relative overflow-hidden rounded-[52px] bg-white break-keep">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"
         style={{ background: "radial-gradient(circle 946.5px at 78.875% 93.87%, rgba(166,196,255,0.25), transparent)" }}
       />
-      <div className="relative flex flex-col gap-[24px] px-[24px] py-[40px] sm:px-[70px] sm:pt-[52px]">
+      <div className="relative flex flex-col gap-[24px] px-[24px] py-[40px] sm:px-[70px] sm:py-[52px]">
         <p className="text-[15px] leading-[19.5px] font-semibold text-ink-sub">오늘의 브리핑</p>
         <div>
           <p className="text-[20px] leading-[29px] font-semibold text-ink-sub">{name ? `${name}님의 경험 사이에서` : "내 경험 사이에서"}</p>
