@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { startTransition, useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { withdrawAccount } from "@/lib/account/actions";
 import { signOut } from "@/lib/auth";
 import type { SourceApp } from "@/lib/model";
 import { loadServiceConnections } from "@/lib/profile/actions";
@@ -81,6 +82,29 @@ export default function Gnb({ active }: { active: (typeof MENU)[number] }) {
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const closeLogout = useCallback(() => setLogoutOpen(false), []);
+  // 회원 탈퇴 확인 창. 실패(아직 준비 중 포함)하면 창 안에 빨간 글로 알린다
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [withdrawing, setWithdrawing] = useState(false);
+  const [withdrawError, setWithdrawError] = useState<string>();
+  const closeWithdraw = useCallback(() => {
+    setWithdrawOpen(false);
+    setWithdrawError(undefined);
+  }, []);
+  const withdraw = () => {
+    setWithdrawing(true);
+    setWithdrawError(undefined);
+    startTransition(async () => {
+      try {
+        // 성공하면 서버가 /onboarding으로 보낸다. 돌아오면 실패
+        const r = await withdrawAccount();
+        setWithdrawError(r.message);
+      } catch (e) {
+        console.error("회원 탈퇴 중 오류", e);
+        setWithdrawError("탈퇴하지 못했어요. 잠시 뒤 다시 시도해 주세요");
+      }
+      setWithdrawing(false);
+    });
+  };
   const logout = () => {
     setLoggingOut(true);
     forgetOnboarded();
@@ -218,6 +242,10 @@ export default function Gnb({ active }: { active: (typeof MENU)[number] }) {
                 setMenuOpen(false);
                 setLogoutOpen(true);
               }}
+              onWithdraw={() => {
+                setMenuOpen(false);
+                setWithdrawOpen(true);
+              }}
             />
           </div>
           <ProfileModal tab={profileTab} onTab={setProfileTab} onClose={closeProfile} />
@@ -230,6 +258,19 @@ export default function Gnb({ active }: { active: (typeof MENU)[number] }) {
               pending={loggingOut}
               onCancel={closeLogout}
               onConfirm={logout}
+            />
+          )}
+          {withdrawOpen && (
+            <ConfirmDialog
+              title="정말 탈퇴할까요?"
+              desc={"가져온 기록, 경험 카드, 연결한 서비스가\n모두 지워지고 되돌릴 수 없어요"}
+              confirmLabel="탈퇴하기"
+              pendingLabel="탈퇴하는 중…"
+              pending={withdrawing}
+              danger
+              error={withdrawError}
+              onCancel={closeWithdraw}
+              onConfirm={withdraw}
             />
           )}
         </div>
