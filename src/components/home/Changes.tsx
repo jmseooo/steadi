@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties, type ReactNode } from "react";
+import { dismissChange } from "@/lib/home/actions";
 import FilterChips from "../FilterChips";
 import { toneColors } from "../projectColors";
 import type { Change, HomeProjects } from "./data";
@@ -21,6 +22,8 @@ export default function Changes({ changes, projects: all }: { changes: Change[];
   const keys = ["all", ...projects];
 
   const close = (id: string) => {
+    // 로그인 사용자는 DB에도 닫힘으로 저장 (새로고침해도 다시 안 나온다). 저장 실패해도 화면에서는 닫는다
+    void dismissChange(id).catch(() => {});
     setClosing((c) => [...c, id]);
     setTimeout(() => {
       setItems((list) => list.filter((c) => c.id !== id));
