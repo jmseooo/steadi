@@ -6,7 +6,7 @@ import { createContext, use, useCallback, useEffect, useLayoutEffect, useRef, us
 import FolderArt, { FolderTitle } from "../FolderArt";
 import { markOnboarded } from "../OnboardingGate";
 import { SOURCE_NAME, type SourceApp } from "@/lib/model";
-import { groupMyRecords, type OnboardingProject } from "@/lib/onboarding/actions";
+import { digestNewProjects, groupMyRecords, type OnboardingProject } from "@/lib/onboarding/actions";
 import { track } from "@/lib/ut";
 import type { ProfileService } from "../profileData";
 import GoalChat from "./GoalChat";
@@ -34,7 +34,7 @@ import {
   type StepState,
 } from "./ui";
 
-type Step = "login" | "welcome" | "method" | "device" | "service" | "finding" | "found" | "goal" | "done";
+type Step = "login" | "welcome" | "method" | "device" | "service" | "finding" | "found" | "goal" | "digest" | "done";
 
 // 진행 막대: 시작 방식·기기 연결 1/3, 서비스 연결·프로젝트 찾기 2/3, 이후 꽉 참
 const PROGRESS: Record<Step, number> = {
@@ -46,6 +46,7 @@ const PROGRESS: Record<Step, number> = {
   finding: 2 / 3,
   found: 1,
   goal: 1,
+  digest: 1,
   done: 1,
 };
 
@@ -165,14 +166,19 @@ export default function Onboarding({ debug = {}, live }: { debug?: OnboardingDeb
   // 스테디가 스스로 작업하는 동안(연결·찾기 진행, 대화 답변 준비) 배경이 숨 쉬듯 커졌다 작아진다
   const [progressWorking, setProgressWorking] = useState(false);
   const [thinking, setThinking] = useState(false);
-  const working = ((step === "device" || step === "finding") && progressWorking) || (step === "goal" && thinking);
+  const working =
+    ((step === "device" || step === "finding" || step === "digest") && progressWorking) || (step === "goal" && thinking);
   const glowRef = useRef<HTMLDivElement>(null);
   useBreathe(glowRef, working);
 
+  // 목표 확인이 끝나면: 실제는 "첫 정리 중" 화면, 시연은 바로 완료
+  const afterGoals = live ? "digest" : "done";
   const nextGoal = useCallback(() => {
     if (goalIndex + 1 < goalProjects.length) setGoalIndex(goalIndex + 1);
-    else setStep("done");
-  }, [goalIndex, goalProjects.length]);
+    else setStep(afterGoals);
+  }, [goalIndex, goalProjects.length, afterGoals]);
+  // 첫 정리에서 다 못 한 프로젝트가 있는지 (완료 화면 안내 문구)
+  const [digestPartial, setDigestPartial] = useState(false);
 
   // UT 기록: 단계마다 그때까지 고른 값을 남긴다
   useEffect(() => {
@@ -359,11 +365,22 @@ export default function Onboarding({ debug = {}, live }: { debug?: OnboardingDeb
           <Button
             variant="secondary"
             className="absolute top-[714px] left-[1295px] w-[95px]"
-            onClick={() => setStep("done")}
+            onClick={() => setStep(afterGoals)}
           >
             건너뛰기
           </Button>
         </>
+      )}
+
+      {step === "digest" && (
+        <DigestScreen
+          projects={goalProjects}
+          onWorking={setProgressWorking}
+          onDone={(partial) => {
+            setDigestPartial(partial);
+            setStep("done");
+          }}
+        />
       )}
 
       {step === "done" && (
@@ -374,7 +391,11 @@ export default function Onboarding({ debug = {}, live }: { debug?: OnboardingDeb
         >
           <Heading
             title={`프로젝트 ${goalProjects.length}개를 만들었어요`}
-            desc={"확인한 목표를 각 프로젝트에 반영했어요.\n이제 스테디와 함께 시작해봐요."}
+            desc={
+              digestPartial
+                ? "확인한 목표를 각 프로젝트에 반영했어요.\n일부 프로젝트의 경험은 내일 아침에 정리해 둘게요."
+                : "확인한 목표를 각 프로젝트에 반영했어요.\n이제 스테디와 함께 시작해봐요."
+            }
           />
           <ul className="mt-[50px] flex justify-end gap-[30px]">
             {goalProjects.map((p) => (
@@ -386,16 +407,19 @@ export default function Onboarding({ debug = {}, live }: { debug?: OnboardingDeb
             ))}
           </ul>
           <div className="mt-[46px] flex justify-end gap-[10px]">
-            <Button
-              variant="secondary"
-              className="w-[85px]"
-              onClick={() => {
-                setGoalIndex(0);
-                setStep(goalProjects.length > 0 ? "goal" : "found");
-              }}
-            >
-              이전
-            </Button>
+            {/* 실제는 목표·첫 정리가 이미 저장돼 되돌아가지 않는다 */}
+            {!live && (
+              <Button
+                variant="secondary"
+                className="w-[85px]"
+                onClick={() => {
+                  setGoalIndex(0);
+                  setStep(goalProjects.length > 0 ? "goal" : "found");
+                }}
+              >
+                이전
+              </Button>
+            )}
             <Button className="w-[130px]" onClick={() => {
                 markOnboarded();
                 router.push("/");
@@ -548,6 +572,8 @@ function ProgressScreen({
   onDone,
   onWorking,
   hold = false,
+  stage: controlled,
+  cancelLabel = "연결 중단하기",
 }: {
   titles: string[];
   desc: string;
@@ -556,8 +582,11 @@ function ProgressScreen({
   onDone: () => void;
   onWorking?: (working: boolean) => void;
   hold?: boolean; // 실제 작업(AI 묶기)이 아직이면 마지막 단계를 '진행 중'으로 두고 기다린다
+  stage?: number; // 주면 시간 대신 이 값으로 단계를 보인다 (실제 작업이 하나씩 끝날 때)
+  cancelLabel?: string;
 }) {
-  const [stage, setStage] = useState(0);
+  const [timed, setStage] = useState(0);
+  const stage = controlled ?? timed;
   const [left, setLeft] = useState(AUTO_SEC);
   const finished = stage >= steps.length;
 
@@ -567,10 +596,10 @@ function ProgressScreen({
   }, [finished, onWorking]);
 
   useEffect(() => {
-    if (finished || (hold && stage >= steps.length - 1)) return;
+    if (controlled !== undefined || finished || (hold && stage >= steps.length - 1)) return;
     const t = setTimeout(() => setStage((s) => s + 1), STAGE_MS);
     return () => clearTimeout(t);
-  }, [stage, finished, hold, steps.length]);
+  }, [controlled, stage, finished, hold, steps.length]);
 
   useEffect(() => {
     if (!finished) return;
@@ -599,13 +628,80 @@ function ProgressScreen({
         bottom={
           !finished && (
             <Button variant="secondary" className="w-[180px]" onClick={onCancel}>
-              연결 중단하기
+              {cancelLabel}
             </Button>
           )
         }
       />
       {finished && <BottomHint>{left}초 후 자동으로 넘어갑니다</BottomHint>}
     </>
+  );
+}
+
+const DIGEST_GAP_MS = 3000; // 프로젝트 사이 간격 (Gemini 무료 등급 몰림 막기, 서버 액션과 같은 값)
+
+/**
+ * "첫 정리 중" (#5, 민서 결정 B): 목표 대화가 끝나면 프로젝트마다 첫 경험 카드·피드백·변경 사항을 만든다.
+ * 프로젝트 진행이 보이게 하나씩 digestNewProjects([id])를 부르고, 끝날 때마다 그 단계를 완료로.
+ * 실패(AI 바쁨 등)해도 다음 프로젝트로 넘어가고, 못 한 건 새벽 배치가 다시 정리한다 → 완료 화면에 한 줄 안내.
+ * 건너뛰기 = 남은 프로젝트를 새벽 배치에 맡기고 바로 완료.
+ */
+function DigestScreen({
+  projects,
+  onWorking,
+  onDone,
+}: {
+  projects: FoundProject[];
+  onWorking: (working: boolean) => void;
+  onDone: (partial: boolean) => void;
+}) {
+  // 부모가 다시 그려질 때마다 새 배열이 와도 정리를 다시 시작하지 않게 처음 목록을 고정한다
+  const [list] = useState(projects);
+  const [stage, setStage] = useState(0);
+  const [failed, setFailed] = useState(0);
+  const stopped = useRef(false); // 건너뛰기
+
+  useEffect(() => {
+    // 실행마다 따로 멈춤 표시 (개발 모드는 effect를 두 번 돌리므로, 첫 번째는 바로 멈춰 같은 정리를 두 번 하지 않게)
+    let cancelled = false;
+    const halted = () => cancelled || stopped.current;
+    (async () => {
+      for (const [i, p] of list.entries()) {
+        if (i > 0) await new Promise((r) => setTimeout(r, DIGEST_GAP_MS));
+        if (halted()) return;
+        const r = await digestNewProjects([p.id]).catch(() => null);
+        if (halted()) return;
+        const status = r?.ok ? r.results[0]?.status : "error";
+        if (status === "busy" || status === "error" || !status) setFailed((n) => n + 1);
+        setStage(i + 1);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [list]);
+
+  const skip = () => {
+    stopped.current = true;
+    onDone(true);
+  };
+  const partial = failed > 0;
+
+  return (
+    <ProgressScreen
+      titles={[...list.map(() => "프로젝트마다 첫 경험을 정리하고 있어요"), "첫 경험을 정리했어요"]}
+      desc={
+        partial
+          ? "일부 프로젝트는 내일 아침에 정리해 둘게요."
+          : `프로젝트 하나에 15초쯤 걸려요.\n정리가 끝나면 홈에서 바로 볼 수 있어요.`
+      }
+      steps={list.map((p) => ({ pending: `${p.name} 정리`, active: `${p.name} 정리 중`, done: `${p.name} 정리 완료!` }))}
+      stage={stage}
+      cancelLabel="건너뛰기"
+      onCancel={skip}
+      onDone={() => onDone(partial)}
+      onWorking={onWorking}
+    />
   );
 }
 

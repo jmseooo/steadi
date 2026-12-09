@@ -119,7 +119,7 @@
 - [x] 온보딩 서버 액션 — `src/lib/onboarding/actions.ts`: `groupMyRecords()`(프로젝트 없는 기록 → AI 묶기 → `projects` 저장, 같은 대화방·페이지 기록도 그 프로젝트로, 색은 기존 프로젝트 다음부터), `askProjectGoal(id)`, `answerProjectGoal(id, ask, answer)`(목표 저장). 실패는 `{ ok: false, error: "login"|"busy"|"no-records"|… }`. 섞인 시험 기록 31개 → 프로젝트 3개, 잡담 2개 제외 확인 (가짜 DB)
 - [ ] **다현** 온보딩 연결 화면에서 위 액션 부르기 (다현 할 일 6번과 맞추기) — 작업 중 `feat/onboarding-connect`
 - [x] 온보딩 직후 첫 정리 (민서 결정 B): `digestNewProjects(ids)` — 목표 대화 끝에 프로젝트마다 바로 정리, 실패한 건 새벽 배치가 다시. 본인 프로젝트인지 확인한 뒤 secret 키로 씀 (AI 표는 사용자 권한으로 못 써서) → **secret 키 필요**
-- [ ] 다현: 목표 대화 → "첫 정리 중" 화면 → 완료 (#5 댓글, finding 진행 화면 재사용 제안)
+- [ ] **다현** 목표 대화 → "첫 정리 중" 화면 → 완료 (#5 댓글, finding 진행 화면 재사용 제안) — 작업 중 `feat/onboarding-connect`
 - [x] 🔴 ④ 새벽 배치 (AI 정리·노션 다시 읽기, GitHub Actions)
 - [x] 🔴 ④ 임베딩, 연결된 경험
 - [x] 제나 콘솔 설정 안내서 `docs/team/jena-console.md`
