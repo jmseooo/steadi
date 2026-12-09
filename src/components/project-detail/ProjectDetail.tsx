@@ -54,7 +54,7 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
 
         {/* 카드가 하나도 없으면 빈 화면, 한쪽만 비면 그 묶음만 숨긴다 */}
         {tab === "경험 모음" && view === "묶음" && !hasCards && (
-          <EmptyState className="pt-[90px]" title="아직 경험 카드가 없어요" desc="연결한 서비스의 기록에서 새벽마다 경험 카드를 만들어요" />
+          <EmptyState className="pt-[120px]" title="아직 경험 카드가 없어요" desc="연결한 서비스의 기록에서 새벽마다 경험 카드를 만들어요" />
         )}
 
         {tab === "경험 모음" && view === "묶음" && hasCards && (

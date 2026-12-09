@@ -187,7 +187,7 @@ export default function GrowthHome({
   // 아직 연결된 경험이 없는 로그인 사용자: 빈 화면 문구 (다른 빈 화면과 같은 모양)
   const carousel = !active ? (
     <EmptyState
-      className="absolute top-[340px] left-0 w-[1440px]"
+      className="absolute top-[480px] left-0 w-[1440px]"
       title="아직 연결된 경험이 없어요"
       desc="서로 다른 프로젝트에서 비슷한 경험이 쌓이면 새벽에 찾아 드릴게요"
     />
