@@ -128,6 +128,7 @@ export default function Gnb({ active }: { active: (typeof MENU)[number] }) {
     setWithdrawing(true);
     setWithdrawError(undefined);
     startTransition(async () => {
+      forgetOnboarded(); // 탈퇴하면 온보딩 완료 표시도 지운다 (실패해도 다음 방문 때 온보딩을 다시 볼 뿐)
       try {
         // 성공하면 서버가 /onboarding으로 보낸다. 돌아오면 실패
         const r = await withdrawAccount();

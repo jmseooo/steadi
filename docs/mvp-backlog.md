@@ -143,7 +143,10 @@
 - [ ] 🟡 ② 사진 업로드: 사용자가 고른 사진만, 압축해서 Supabase Storage에 (사진 설명 글은 `raw_records`에)
   - [x] **민서** `005_photos.sql` Supabase 실행 (PR #10 윤진 초안): 비공개 `photos` 버킷·자기 폴더 정책·`raw_records.media_path`+주인 검사. 시험: 남의 폴더·png·공개 주소·남의 경로 모두 막힘 (2026-12-09)
   - [ ] 🔴 **민서** `gemini.ts` 이미지 보내기 옵션 + 새벽 배치 "설명 없는 사진(text = '') → AI 설명 채우기"를 정리 앞에, 정리는 빈 글 기록 건너뛰기
-  - [ ] **민서** 회원 탈퇴 처리 때 Storage `photos/<user_id>/`도 지우기 (DB cascade는 파일을 안 지움)
+  - [x] **민서** 회원 탈퇴 처리 때 Storage `photos/<user_id>/`도 지우기 — `withdrawAccount` (`src/lib/account/actions.ts`): 사진 파일 → 사용자 삭제(cascade) → 로그아웃. 시험: 내 사진만 지워짐, 기록 cascade (2026-12-10)
+  - [x] **민서** 온보딩에서 체크를 끈 프로젝트 지우기 — `removeProjects(ids)` (`src/lib/onboarding/actions.ts`, 기록은 남김). 시험: 남의 프로젝트는 안 지워짐 (2026-12-10)
+  - [ ] **다현** 찾은 프로젝트 화면에서 "다음"을 누를 때 체크를 끈 프로젝트 id로 `removeProjects` 부르기 (PR #11 질문 1)
+  - [ ] **제나** 카카오 비즈 앱 전환 → 이메일 선택 동의 + Supabase "Allow users without an email" (PR #12), 이미 가입한 사람 로그인 → 프로젝트 1개 이상이면 홈
 - [ ] 🟡 ⑤ Google 캘린더 일정 읽기 (읽기 전용) → `raw_records`
 - [x] 🟡 **윤진** Profile > 서비스 연결: 연결된 서비스 목록 보여 주기·해제 (`connections`)
   - [x] **민서** 연결 해제 함수: 서버 액션 `disconnectService(service)` (`src/lib/connections/actions.ts`) → DB 함수 `disconnect_service`(004, Supabase 실행함). 연결은 `off`로 두고 토큰만 지움, 원본 기록·카드는 남김. 시연은 `{ ok: false, error: "demo" }`. 시험: 본인만 해제, 다른 사람·로그인 안 함 막힘, 다시 연결하면 `on` (2026-12-09)
