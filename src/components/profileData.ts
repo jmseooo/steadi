@@ -25,3 +25,21 @@ export const SERVICES: ProfileService[] = [
   { key: "drive", name: "Google Drive", state: "off" },
   { key: "slack", name: "Slack", state: "check" },
 ];
+
+// ─── 프로필 메뉴·프로필 탭·알림 설정 탭 (getProfile) ───
+
+// 알림 설정 탭의 항목. 글자는 화면 문구라 여기 고정, 켜고 끈 값만 데이터(profiles.alert_settings)
+export const ALERT_ITEMS = [
+  { key: "change", title: "프로젝트 주요 변경", desc: "일정이나 진행 조건 등 프로젝트에 영향을 주는 변화를 찾으면 알려드려요" },
+  { key: "connected", title: "새로운 경험 연결", desc: "여러 경험에서 비슷한 행동 방식을 발견하면 알려드려요" },
+  { key: "feedback", title: "새로운 피드백", desc: "연결한 서비스에서 프로젝트 관련 피드백을 찾으면 알려드려요" },
+] as const;
+export type AlertKey = (typeof ALERT_ITEMS)[number]["key"];
+
+export type Profile = { name: string; email: string; alerts: Record<AlertKey, boolean> };
+
+// 처음 켜 둔 알림 (저장한 값이 없는 항목은 이 값)
+export const DEFAULT_ALERTS: Record<AlertKey, boolean> = { change: true, connected: true, feedback: false };
+
+// 시연(로그인 안 함)용 프로필
+export const PROFILE: Profile = { name: "김다은", email: "Steadi20261027@gmail.com", alerts: DEFAULT_ALERTS };

@@ -5,12 +5,15 @@ import { MOMENTS, momentCards, type Moment } from "@/components/growth/moments";
 import { DEFAULT_STORY, STORIES, storySlugFor, SUGGESTIONS, type Story, type Suggestion } from "@/components/growth/stories";
 import { BRIEFINGS, CHANGES, HISTORY, HOME_PROJECTS, type BriefingItem, type Change, type HistoryItem, type HomeProjects } from "@/components/home/data";
 import type { ConnectedCardData } from "@/components/project-detail/Cards";
-import { PROJECT_DETAILS, PROJECT_LIST, type ProjectDetailData, type ProjectListItem } from "@/components/project-detail/data";
+import { EXPERIENCE_SAMPLE, PROJECT_DETAILS, PROJECT_LIST, type ProjectDetailData, type ProjectListItem } from "@/components/project-detail/data";
 import { readConnection } from "@/lib/db/connection";
-import { SERVICES, type ProfileService } from "@/components/profileData";
+import { NOTIS, type NotiList } from "@/components/notificationData";
+import { PROFILE, SERVICES, type Profile, type ProfileService } from "@/components/profileData";
 import { readReconnectAlerts, readServiceConnections, type ReconnectAlert } from "@/lib/db/connections";
 import { readBriefings, readCallName, readGrowthCards, readMoment, readMoments, readStory } from "@/lib/db/growth";
 import { readHome } from "@/lib/db/home";
+import { readNotifications } from "@/lib/db/notifications";
+import { readProfile } from "@/lib/db/profile";
 import { listProjects, readProject } from "@/lib/db/projects";
 import { dbSession } from "@/lib/db/session";
 
@@ -19,7 +22,8 @@ import { dbSession } from "@/lib/db/session";
  * 로그인했으면 DB(lib/db/)를 읽고, 아니면 components/ 아래 가짜 데이터(전시 시연)를 돌려준다.
  * 함수 속만 Supabase 조회로 바꾸고(DB 줄 → 화면 타입 변환은 lib/db/) 화면 코드는 건드리지 않는다.
  * DB로 옮긴 것: 프로젝트 목록·상세, 홈(브리핑·변경 사항·히스토리), 성장(연결된 경험·이야기·제안·성장의 순간), 커넥션(피드백)
- * 아직 여기로 안 옮긴 것: GNB의 알림·프로필, 온보딩, 경험 카드 자세히 보기 본문, 성장 그림 미리 받기(GrowthPreload)
+ * GNB의 알림·프로필도 여기를 거친다 (GNB는 클라이언트라 서버 액션 lib/notifications·lib/profile이 부른다).
+ * 아직 여기로 안 옮긴 것: 온보딩, 성장 그림 미리 받기(GrowthPreload)
  */
 
 // 이야기가 있는 연결된 경험 카드에 자세히 보기 주소를 붙인다
@@ -59,7 +63,14 @@ export async function getProjectDetail(id: string): Promise<ProjectDetailData | 
   if (db) return readProject(db, id);
   const project = PROJECT_DETAILS[id];
   if (!project) return undefined;
-  return { ...project, connected: project.connected.map(withStoryHref) };
+  // 시연 경험 카드는 자세히 보기 본문이 시안 하나뿐이라 모두 같은 본문
+  const withDetail = <T extends object>(card: T) => ({ ...card, detail: EXPERIENCE_SAMPLE });
+  return {
+    ...project,
+    connected: project.connected.map(withStoryHref),
+    experiences: project.experiences.map(withDetail),
+    bundles: { ...project.bundles, experience: { ...project.bundles.experience, cards: project.bundles.experience.cards.map(withDetail) } },
+  };
 }
 
 // ─── 성장 ───
@@ -135,3 +146,17 @@ export async function getServiceConnections(next = "/"): Promise<ProfileService[
   return db ? readServiceConnections(db, SERVICES, next) : SERVICES;
 }
 
+
+// ─── GNB: 알림·프로필 ───
+
+/** GNB 알림 (스테디·프로젝트·시스템 탭). 로그인했으면 notifications 표, 아니면 시연 목록 */
+export async function getNotifications(): Promise<NotiList> {
+  const db = await dbSession();
+  return db ? readNotifications(db) : NOTIS;
+}
+
+/** 프로필 메뉴·프로필 탭의 이름·이메일, 알림 설정 탭의 켜고 끈 값. 로그인했으면 profiles 표, 아니면 시연 프로필 */
+export async function getProfile(): Promise<Profile> {
+  const db = await dbSession();
+  return db ? readProfile(db) : PROFILE;
+}

@@ -6,18 +6,19 @@ import { startTransition, useEffect, useState } from "react";
 import { disconnectService } from "@/lib/connections/actions";
 import { loadServiceConnections } from "@/lib/profile/actions";
 import Modal from "./Modal";
-import type { ProfileService } from "./profileData";
+import { ALERT_ITEMS, type AlertKey, type Profile, type ProfileService } from "./profileData";
 
 // 프로필 (Figma "프로필" 153:4984): GNB 프로필 사진을 누르면 메뉴(153:5823),
 // 메뉴에서 프로필·서비스 연결·알림 설정을 누르면 설정 창(800×650)이 그 탭으로 열린다
 export type ProfileTab = "프로필" | "서비스 연결" | "알림 설정";
 
-const NAME = "김다은";
-const EMAIL = "Steadi20261027@gmail.com";
+// 이름·이메일·알림 설정은 GNB가 데이터 함수(getProfile)에서 받아 넘긴다. 받기 전에는 빈 칸
+const EMPTY: Profile = { name: "", email: "", alerts: { change: false, connected: false, feedback: false } };
 
 // 350×335 메뉴. 프로필 버튼 기준 왼쪽 -302 · 위 51 (Figma 프레임에서 버튼 1288,14 → 메뉴 986,65)
 // 프로필 버튼 위치(왼쪽 318px)를 기준으로 0.97배에서 커져 나온다 (닫힘은 더 빠르게)
-export function ProfileMenu({ open, onSelect }: { open: boolean; onSelect: (tab: ProfileTab) => void }) {
+export function ProfileMenu({ open, onSelect, profile }: { open: boolean; onSelect: (tab: ProfileTab) => void; profile: Profile | null }) {
+  const { name, email } = profile ?? EMPTY;
   const item = "w-fit text-[14px] leading-[20.3px] text-ink-muted transition-colors duration-200 hover:scale-100 hover:text-ink";
   return (
     <div
@@ -31,8 +32,8 @@ export function ProfileMenu({ open, onSelect }: { open: boolean; onSelect: (tab:
       }`}
     >
       <div className="flex flex-col gap-[4px]">
-        <p className="text-[18px] leading-[26.1px] font-bold">{NAME}</p>
-        <p className="text-[14px] leading-[20.3px] text-ink-muted">{EMAIL}</p>
+        <p className="text-[18px] leading-[26.1px] font-bold">{name}</p>
+        <p className="text-[14px] leading-[20.3px] text-ink-muted">{email}</p>
       </div>
       <hr className="mx-[13px] border-toggle" />
       <div className="flex flex-col gap-[8px]">
@@ -62,8 +63,19 @@ export function ProfileMenu({ open, onSelect }: { open: boolean; onSelect: (tab:
 }
 
 // 설정 창: 왼쪽 탭, 오른쪽 내용 (틀은 Modal)
-export function ProfileModal({ tab, onTab, onClose }: { tab: ProfileTab | null; onTab: (t: ProfileTab) => void; onClose: () => void }) {
+export function ProfileModal({
+  tab,
+  onTab,
+  onClose,
+  profile,
+}: {
+  tab: ProfileTab | null;
+  onTab: (t: ProfileTab) => void;
+  onClose: () => void;
+  profile: Profile | null;
+}) {
   if (tab === null) return null;
+  const p = profile ?? EMPTY;
   return (
     <Modal label={tab} onClose={onClose}>
       <nav className="box-content flex w-[175px] shrink-0 flex-col gap-[15px] pt-[37px] pl-[35px]">
@@ -81,9 +93,9 @@ export function ProfileModal({ tab, onTab, onClose }: { tab: ProfileTab | null; 
       </nav>
 
       <div className={`min-w-0 flex-1 overflow-y-auto pt-[37px] pb-[42px] ${tab === "프로필" ? "pr-[45px] pl-[35px]" : "pr-[40px] pl-[40px]"}`}>
-        {tab === "프로필" && <ProfileTabView />}
+        {tab === "프로필" && <ProfileTabView name={p.name} email={p.email} />}
         {tab === "서비스 연결" && <ServicesTabView />}
-        {tab === "알림 설정" && <AlertsTabView />}
+        {tab === "알림 설정" && <AlertsTabView alerts={p.alerts} />}
       </div>
     </Modal>
   );
@@ -112,7 +124,7 @@ const Heading = ({ title, desc }: { title: string; desc?: string }) => (
   </div>
 );
 
-function ProfileTabView() {
+function ProfileTabView({ name, email }: { name: string; email: string }) {
   return (
     <div className="flex flex-col gap-[25px]">
       <Heading title="프로필" />
@@ -131,8 +143,8 @@ function ProfileTabView() {
           </svg>
         </button>
       </div>
-      <Field label="이름" defaultValue={NAME} />
-      <Field label="이메일" defaultValue={EMAIL} type="email" regular />
+      <Field label="이름" defaultValue={name} />
+      <Field label="이메일" defaultValue={email} type="email" regular />
     </div>
   );
 }
@@ -363,28 +375,23 @@ function DisconnectConfirm({ name, onCancel, onConfirm }: { name: string; onCanc
   );
 }
 
-const ALERTS = [
-  { title: "프로젝트 주요 변경", desc: "일정이나 진행 조건 등 프로젝트에 영향을 주는 변화를 찾으면 알려드려요", on: true },
-  { title: "새로운 경험 연결", desc: "여러 경험에서 비슷한 행동 방식을 발견하면 알려드려요", on: true },
-  { title: "새로운 피드백", desc: "연결한 서비스에서 프로젝트 관련 피드백을 찾으면 알려드려요", on: false },
-];
-
-function AlertsTabView() {
-  const [on, setOn] = useState(() => ALERTS.map((a) => a.on));
+// 켜고 끄기는 아직 화면에서만 (저장은 profiles.alert_settings — 저장 액션이 생기면 연결)
+function AlertsTabView({ alerts }: { alerts: Record<AlertKey, boolean> }) {
+  const [on, setOn] = useState(alerts);
   return (
     <div className="flex flex-col gap-[25px]">
       <Heading title="알림 설정" desc="알림으로 받을 내용을 선택해 주세요" />
       <ul className="flex flex-col gap-[18px]">
-        {ALERTS.map((a, i) => (
+        {ALERT_ITEMS.map((a, i) => (
           <li key={a.title} className="flex flex-col gap-[18px]">
             <div className="flex items-center justify-between gap-[5px]">
               <div className="flex flex-col gap-[2px]">
                 <p className="text-[15px] leading-[22.5px] font-medium">{a.title}</p>
                 <p className="text-[14px] leading-[21px] text-ink-muted">{a.desc}</p>
               </div>
-              <Toggle label={a.title} on={on[i]} onChange={(v) => setOn((o) => o.map((x, j) => (j === i ? v : x)))} />
+              <Toggle label={a.title} on={on[a.key]} onChange={(v) => setOn((o) => ({ ...o, [a.key]: v }))} />
             </div>
-            {i < ALERTS.length - 1 && <Divider />}
+            {i < ALERT_ITEMS.length - 1 && <Divider />}
           </li>
         ))}
       </ul>

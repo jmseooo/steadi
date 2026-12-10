@@ -3,8 +3,8 @@ import "server-only";
 import type { ConnectedCardData, ExperienceCardData } from "@/components/project-detail/Cards";
 import { THEMES, type ProjectDetailData, type ProjectListItem } from "@/components/project-detail/data";
 import type { ProjectTone } from "@/components/projectColors";
-import type { ProjectStep } from "@/lib/model";
-import { ago, agoShort, dotDate, UUID } from "./format";
+import { SOURCE_NAME, type ProjectStep, type SourceApp } from "@/lib/model";
+import { ago, agoShort, dotDate, kstParts, UUID } from "./format";
 import type { Db } from "./session";
 
 /*
@@ -24,7 +24,33 @@ type ProjectRow = {
   insight: { title: string; desc: string } | null;
 };
 
-export type ExperienceRow = { project_id: string; text: string; source: string; created_at: string };
+export type ExperienceRow = {
+  project_id: string;
+  text: string;
+  source: string;
+  created_at: string;
+  // 자세히 보기 본문 (readProject만 읽는다. 다른 곳은 비어 있어 detail 없이)
+  at?: string;
+  summary?: string;
+  steps?: { label: string; text: string }[];
+  origin?: { app?: SourceApp; title?: string; text?: string; url?: string };
+};
+
+// 자세히 보기 본문: "10.15(목) 14:00", 원문은 "노션 ‘페이지’ - 내용"
+const toDetail = (row: ExperienceRow) => {
+  const t = kstParts(row.at ?? row.created_at);
+  const o = row.origin ?? {};
+  return {
+    date: `${t.md} ${t.hm}`,
+    summary: row.summary ?? "",
+    steps: row.steps ?? [],
+    origin: {
+      app: SOURCE_NAME[o.app ?? (row.source as SourceApp)] ?? "",
+      text: [o.title && `‘${o.title}’`, o.text].filter(Boolean).join(" - "),
+      ...(o.url && { url: o.url }),
+    },
+  };
+};
 type ConnectedRow = { id: string; title: string; tone: ProjectTone; art: number; project_ids: string[]; evidence_count: number; created_at: string };
 
 const PROJECT_COLS = "id, created_at, name, color, status, goal, started_at, steps, insight";
@@ -34,6 +60,7 @@ export const toExperience = (row: ExperienceRow, tag: string): ExperienceCardDat
   text: row.text,
   // 카드 아이콘은 지금 노션·카톡 두 가지뿐 — 다른 앱(AI 대화·캘린더 …) 아이콘이 생기면 넓힌다
   source: row.source === "notion" ? "notion" : "kakao",
+  ...(row.summary && { detail: toDetail(row) }),
 });
 
 export async function listProjects({ supabase }: Db): Promise<ProjectListItem[]> {
@@ -74,7 +101,7 @@ export async function readProject({ supabase }: Db, id: string): Promise<Project
   const [exp, con, all] = await Promise.all([
     supabase
       .from("experience_cards")
-      .select("project_id, text, source, created_at")
+      .select("project_id, text, source, created_at, at, summary, steps, origin")
       .eq("project_id", id)
       .eq("archived", false)
       .order("created_at", { ascending: false }),
