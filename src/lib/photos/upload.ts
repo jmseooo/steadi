@@ -9,7 +9,7 @@ import { savePhoto } from "./actions";
  * 파일은 서버를 거치지 않는다 (서버 액션 요청 크기 제한 1MB를 피하고, Storage 정책이 내 폴더만 허용).
  * 기록 저장이 실패하면 올린 파일을 지워 주인 없는 파일이 남지 않게 한다.
  * 화면(다현)은 이 함수만 부르면 된다:
- *   const r = await uploadPhoto(file, { description, title: "밴드 공연" });
+ *   const r = await uploadPhoto(file, { description, title: "밴드 공연" }); // description은 비워도 된다 (새벽에 AI가 채움)
  *   if (!r.ok) 안내(r.message)
  */
 
@@ -20,8 +20,6 @@ export type UploadResult =
   | { ok: false; error: "login" | "invalid" | "failed"; message: string };
 
 export async function uploadPhoto(file: File, opts: { description: string; title: string }): Promise<UploadResult> {
-  if (!opts.description.trim()) return { ok: false, error: "invalid", message: "사진 설명을 적어 주세요" };
-
   let photo;
   try {
     photo = await compressPhoto(file);

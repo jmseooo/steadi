@@ -21,7 +21,8 @@ const isMyPath = (userId: string, path: unknown): path is string =>
   typeof path === "string" && new RegExp(`^${userId}/[0-9a-f-]{36}\\.(webp|jpg)$`).test(path);
 
 /**
- * 올린 사진을 기록으로 저장한다. description: 사진 설명 (AI 설명이 붙기 전까지는 사용자가 적는다 — PR #10에서 정하는 중).
+ * 올린 사진을 기록으로 저장한다. description: 사용자가 적은 사진 설명. 비워 두면 text = ''로 저장하고
+ * 새벽 배치가 사진을 보고 설명을 채운다 (PR #10 민서와 정함). 사용자는 다음 날 보고 고친다.
  * title: 사진 묶음 이름 (sourceTitle). takenAt: 찍은 날 (지금은 파일 수정 시각).
  */
 export async function savePhoto(input: { path: string; description: string; title: string; takenAt: string }): Promise<{ ok: true } | Fail> {
@@ -29,7 +30,6 @@ export async function savePhoto(input: { path: string; description: string; titl
   if (!user) return fail("login", "로그인이 필요해요");
   if (!isMyPath(user.id, input.path)) return fail("invalid", "사진 경로가 올바르지 않아요");
   const description = String(input.description ?? "").trim();
-  if (!description) return fail("invalid", "사진 설명을 적어 주세요");
   try {
     await saveRawRecords([
       {
@@ -49,12 +49,11 @@ export async function savePhoto(input: { path: string; description: string; titl
   return { ok: true };
 }
 
-/** 사진 설명 고치기. 고치면 새벽 배치가 다시 읽게 analyzed_at을 비운다 */
+/** 사진 설명 고치기. 고치면 새벽 배치가 다시 읽게 analyzed_at을 비운다. 비우면 새벽 배치가 AI 설명을 다시 채운다 */
 export async function updatePhotoDescription(id: string, description: string): Promise<{ ok: true } | Fail> {
   const user = await getCurrentUser();
   if (!user) return fail("login", "로그인이 필요해요");
   const text = String(description ?? "").trim();
-  if (!text) return fail("invalid", "사진 설명을 적어 주세요");
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("raw_records")

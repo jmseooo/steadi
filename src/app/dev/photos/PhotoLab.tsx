@@ -91,7 +91,7 @@ export default function PhotoLab({ user }: { user: { id: string; name: string } 
 
       <section className={box}>
         <h2 className="font-bold">1. 사진 고르기</h2>
-        <p className={sub}>긴 변 1600px·webp로 줄여 photos/내 id/ 에 올려요. 설명은 AI 설명이 정해질 때까지 직접 적어요 (PR #10)</p>
+        <p className={sub}>긴 변 1600px·webp로 줄여 photos/내 id/ 에 올려요. 설명은 적어도 되고 비워 두면 새벽 배치가 AI로 채워요 (PR #10)</p>
         <div className="mt-[10px] flex flex-wrap items-center gap-[8px]">
           <label className="flex items-center gap-[6px]">
             묶음 이름 <input className={input} value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -109,7 +109,7 @@ export default function PhotoLab({ user }: { user: { id: string; name: string } 
                   </p>
                   <textarea
                     className={`${input} h-[56px]`}
-                    placeholder="사진 설명 (예: 동아리 정기 공연 무대에서 베이스 솔로)"
+                    placeholder="사진 설명 (비워 두면 새벽에 AI가 채워요)"
                     value={p.description}
                     onChange={(e) => setPicked((all) => all.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))}
                   />
@@ -138,7 +138,7 @@ export default function PhotoLab({ user }: { user: { id: string; name: string } 
                 <p className={sub}>
                   {p.title} · {new Date(p.at).toLocaleString("ko-KR")} · {p.analyzed ? "AI가 읽음" : "아직 안 읽음"}
                 </p>
-                <textarea className={`${input} h-[56px]`} value={drafts[p.id] ?? ""} onChange={(e) => setDrafts((d) => ({ ...d, [p.id]: e.target.value }))} />
+                <textarea className={`${input} h-[56px]`} placeholder="설명 없음 — 새벽에 AI가 채워요" value={drafts[p.id] ?? ""} onChange={(e) => setDrafts((d) => ({ ...d, [p.id]: e.target.value }))} />
                 <div className="flex gap-[8px]">
                   <button
                     className={btn}

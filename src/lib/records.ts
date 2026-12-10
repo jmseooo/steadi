@@ -34,7 +34,7 @@ export function recordHash(r: NewRawRecord): string {
 }
 
 function toRow(userId: string, r: NewRawRecord) {
-  const text = r.text.trim();
+  const text = (r.text ?? "").trim();
   return {
     user_id: userId,
     source: r.source,
@@ -50,7 +50,8 @@ function toRow(userId: string, r: NewRawRecord) {
 }
 
 function check(r: NewRawRecord, i: number) {
-  if (!r.text?.trim()) return `${i}번째 기록: text가 비었어요`;
+  // 사진(mediaPath 있음)만 빈 글을 받는다: 설명은 새벽 배치가 사진을 보고 채운다 (PR #10 민서와 정함). 다른 기록은 빈 글 거부
+  if (!r.text?.trim() && !r.mediaPath) return `${i}번째 기록: text가 비었어요`;
   if (!r.sourceTitle?.trim()) return `${i}번째 기록: sourceTitle(대화방·페이지 이름)이 비었어요`;
   if (Number.isNaN(new Date(r.at).getTime())) return `${i}번째 기록: at이 날짜가 아니에요 (${r.at})`;
   return null;
@@ -58,7 +59,7 @@ function check(r: NewRawRecord, i: number) {
 
 /**
  * 원본 기록을 저장한다. 로그인 안 했으면 오류.
- * - 빈 글·이름 없는 기록·잘못된 날짜가 하나라도 있으면 아무것도 저장하지 않고 오류 (파서 버그를 일찍 찾게)
+ * - 빈 글(사진은 빼고)·이름 없는 기록·잘못된 날짜가 하나라도 있으면 아무것도 저장하지 않고 오류 (파서 버그를 일찍 찾게)
  * - 같은 파일 안의 똑같은 기록은 하나로 합친다
  * - 덮어쓴 기록은 analyzed_at을 비워 새벽 배치가 다시 읽게 한다
  */
