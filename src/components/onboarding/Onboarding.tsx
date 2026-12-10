@@ -731,6 +731,7 @@ function DigestScreen({
     let cancelled = false;
     const halted = () => cancelled || stopped.current;
     (async () => {
+      await Promise.resolve(); // 개발 모드의 첫 실행은 여기서 멈춤 표시를 받는다 (첫 프로젝트를 두 번 정리하지 않게)
       for (const [i, p] of list.entries()) {
         if (i > 0) await new Promise((r) => setTimeout(r, DIGEST_GAP_MS));
         if (halted()) return;
