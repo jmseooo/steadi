@@ -139,7 +139,7 @@
 ## 윤진 (AI 대화 · 사진 · 캘린더)
 
 - [x] 🟢 **윤진** 시험용 가짜 대화 만들기: `scripts/ai/samples/kakao-band.txt`처럼 마케팅 공모전·자기소개서·영어 스터디 각 20~30줄 → `node scripts/ai/digest.mjs [파일]`로 돌려 보기
-- [ ] 🟡 ② AI 대화 파일 파서: ChatGPT·Claude 내보내기 파일(JSON)을 읽어 카톡 파서와 같은 모양으로 → 저장 함수로 넣기
+- [ ] 🟡 **윤진** ② AI 대화 파일 파서: ChatGPT·Claude 내보내기 파일(JSON)을 읽어 카톡 파서와 같은 모양으로 → 저장 함수로 넣기
 - [ ] 🟡 ② 사진 업로드: 사용자가 고른 사진만, 압축해서 Supabase Storage에 (사진 설명 글은 `raw_records`에)
   - [x] **민서** `005_photos.sql` Supabase 실행 (PR #10 윤진 초안): 비공개 `photos` 버킷·자기 폴더 정책·`raw_records.media_path`+주인 검사. 시험: 남의 폴더·png·공개 주소·남의 경로 모두 막힘 (2026-12-09)
   - [ ] 🔴 **민서** `gemini.ts` 이미지 보내기 옵션 + 새벽 배치 "설명 없는 사진(text = '') → AI 설명 채우기"를 정리 앞에, 정리는 빈 글 기록 건너뛰기
