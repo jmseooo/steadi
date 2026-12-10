@@ -2,8 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { startTransition, useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { withdrawAccount } from "@/lib/account/actions";
+import { signOut } from "@/lib/auth";
 import type { SourceApp } from "@/lib/model";
 import { loadNotifications } from "@/lib/notifications/actions";
 import { loadProfile, loadServiceConnections } from "@/lib/profile/actions";
@@ -12,7 +14,8 @@ import type { Profile } from "./profileData";
 import GrowthPreload from "./growth/GrowthPreload";
 import NotificationPanel from "./Notifications";
 import SyncNotice from "./SyncNotice";
-import { keepOnboarded } from "./OnboardingGate";
+import { forgetOnboarded, keepOnboarded } from "./OnboardingGate";
+import ConfirmDialog from "./ConfirmDialog";
 import { ProfileMenu, ProfileModal, type ProfileTab } from "./Profile";
 
 const MENU = ["Home", "Project", "Growth", "Connection"] as const;
@@ -99,6 +102,7 @@ function useGnbData() {
 
 export default function Gnb({ active }: { active: (typeof MENU)[number] }) {
   const { notis, profile } = useGnbData();
+  const router = useRouter();
   const [notiOpen, setNotiOpen] = useState(false);
   const notiRef = useRef<HTMLDivElement>(null);
   useDismiss(notiOpen, notiRef, () => setNotiOpen(false));
@@ -108,6 +112,46 @@ export default function Gnb({ active }: { active: (typeof MENU)[number] }) {
   useDismiss(menuOpen, menuRef, () => setMenuOpen(false));
   const [profileTab, setProfileTab] = useState<ProfileTab | null>(null); // 설정 창에서 연 탭 (null = 닫힘)
   const closeProfile = useCallback(() => setProfileTab(null), []);
+  // 로그아웃 확인 창. 확인하면 세션을 지우고 회원가입(/onboarding)으로 (signOut이 보낸다)
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const closeLogout = useCallback(() => setLogoutOpen(false), []);
+  // 회원 탈퇴 확인 창. 실패(아직 준비 중 포함)하면 창 안에 빨간 글로 알린다
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [withdrawing, setWithdrawing] = useState(false);
+  const [withdrawError, setWithdrawError] = useState<string>();
+  const closeWithdraw = useCallback(() => {
+    setWithdrawOpen(false);
+    setWithdrawError(undefined);
+  }, []);
+  const withdraw = () => {
+    setWithdrawing(true);
+    setWithdrawError(undefined);
+    startTransition(async () => {
+      try {
+        // 성공하면 서버가 /onboarding으로 보낸다. 돌아오면 실패
+        const r = await withdrawAccount();
+        setWithdrawError(r.message);
+      } catch (e) {
+        console.error("회원 탈퇴 중 오류", e);
+        setWithdrawError("탈퇴하지 못했어요. 잠시 뒤 다시 시도해 주세요");
+      }
+      setWithdrawing(false);
+    });
+  };
+  const logout = () => {
+    setLoggingOut(true);
+    forgetOnboarded();
+    startTransition(async () => {
+      try {
+        await signOut();
+      } catch (e) {
+        // 시연(Supabase 값 없음)이면 로그인 세션도 없다 → 화면만 온보딩으로
+        console.error("로그아웃 중 오류", e);
+        router.push("/onboarding");
+      }
+    });
+  };
   const apps = useConnectedApps(profileTab !== null);
 
   return (
@@ -230,9 +274,41 @@ export default function Gnb({ active }: { active: (typeof MENU)[number] }) {
                 setMenuOpen(false);
                 setProfileTab(tab);
               }}
+              onLogout={() => {
+                setMenuOpen(false);
+                setLogoutOpen(true);
+              }}
+              onWithdraw={() => {
+                setMenuOpen(false);
+                setWithdrawOpen(true);
+              }}
             />
           </div>
           <ProfileModal tab={profileTab} onTab={setProfileTab} onClose={closeProfile} profile={profile} />
+          {logoutOpen && (
+            <ConfirmDialog
+              title="정말 로그아웃 할까요?"
+              desc="다시 로그인하면 정리된 기록을 그대로 볼 수 있어요"
+              confirmLabel="로그아웃"
+              pendingLabel="로그아웃 중…"
+              pending={loggingOut}
+              onCancel={closeLogout}
+              onConfirm={logout}
+            />
+          )}
+          {withdrawOpen && (
+            <ConfirmDialog
+              title="정말 탈퇴할까요?"
+              desc={"가져온 기록, 경험 카드, 연결한 서비스가\n모두 지워지고 되돌릴 수 없어요"}
+              confirmLabel="탈퇴하기"
+              pendingLabel="탈퇴하는 중…"
+              pending={withdrawing}
+              danger
+              error={withdrawError}
+              onCancel={closeWithdraw}
+              onConfirm={withdraw}
+            />
+          )}
         </div>
       </div>
     </header>
