@@ -91,10 +91,28 @@ export default function History({ history, projects }: { history: HistoryItem[];
 }
 
 // 출처 아이콘 22px. 노션은 그림자 여백(왼쪽 10·위 8) 포함 42px, 드라이브는 GNB 앱 아이콘(32px 타일 이미지)을 22에 맞춰 축소
+// 출처 아이콘 22px. 사진은 GNB 앱 아이콘(흰 타일·그림자 여백 포함)을 드라이브처럼 잘라 보이고,
+// AI 대화는 이미지가 없어 말풍선을 그린다. 스테디가 한 일(manual)은 스테디 로고
 function SourceIcon({ source }: { source: Source }) {
   return (
     <span className="relative size-[22px] shrink-0">
-      {source === "notion" ? (
+      {source === "ai-chat" ? (
+        <span role="img" aria-label="AI 대화" className="flex size-[22px] items-center justify-center rounded-[6px] bg-[linear-gradient(135deg,#7b6cff,#3fa9f5)]">
+          <svg width="13" height="12" viewBox="0 0 13 12" fill="none" aria-hidden>
+            <path
+              d="M2.5 1h8A1.5 1.5 0 0 1 12 2.5v4.6a1.5 1.5 0 0 1-1.5 1.5H6.2L3.4 10.8V8.6h-.9A1.5 1.5 0 0 1 1 7.1V2.5A1.5 1.5 0 0 1 2.5 1Z"
+              fill="white"
+            />
+            <path d="M6.5 2.9 7 4.3l1.4.5L7 5.3l-.5 1.4L6 5.3l-1.4-.5L6 4.3l.5-1.4Z" fill="#5b8cff" />
+          </svg>
+        </span>
+      ) : source === "manual" ? (
+        <span className="flex size-[22px] items-center justify-center rounded-[6px] bg-canvas">
+          <Image src="/assets/logo-mark.png" alt="스테디" width={27} height={22} className="h-[12px] w-[14.9px]" />
+        </span>
+      ) : source === "photo" ? (
+        <Image src="/assets/app-photos.png" alt="사진" width={29} height={29} className="absolute -top-[3.67px] -left-[7.33px] size-[29.33px] max-w-none" />
+      ) : source === "notion" ? (
         <Image src="/assets/home/hist-notion.png" alt="노션" width={42} height={42} className="absolute -top-[8px] -left-[10px] size-[42px] max-w-none" />
       ) : source === "drive" ? (
         <Image src="/assets/app-drive.png" alt="Google Drive" width={29} height={29} className="absolute -top-[3.67px] -left-[7.33px] size-[29.33px] max-w-none" />
