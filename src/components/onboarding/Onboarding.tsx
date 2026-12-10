@@ -1,10 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { createContext, use, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { createContext, Suspense, use, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useFormStatus } from "react-dom";
 import FolderArt, { FolderTitle } from "../FolderArt";
 import { markOnboarded } from "../OnboardingGate";
+import { signInWith } from "@/lib/auth";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { track } from "@/lib/ut";
 import GoalChat from "./GoalChat";
 import {
@@ -366,43 +369,88 @@ const ScaleContext = createContext(1);
 
 // 1440×810 Figma 프레임을 창에 맞춘다.
 // 내용은 잘리지 않게 창 안에 들어오도록(축소만), 배경·어두운 막은 창 전체를 빈틈없이 덮는다.
-// 회원가입 (Figma "로그인" 154:7359): 소셜 버튼은 그림만 — 어떤 버튼을 눌러도 다음(안녕하세요)으로
-// 애플 로그인은 MVP에서 뺐다 (디자인 확인 #5): 버튼 두 개, 빠진 한 줄(56px)의 반만큼 아래로 내려 가운데 유지
+// 회원가입 (Figma "로그인" 154:7359): 카카오·구글은 실제 로그인(signInWith) → 끝나면 /onboarding으로 돌아온다.
+// 애플 로그인은 MVP에서 뺐다 (디자인 확인 #5): 버튼 두 개, 빠진 한 줄(56px)의 반만큼 아래로 내려 가운데 유지. Supabase 값이 없는 시연 환경에선 예전처럼 바로 다음(안녕하세요)으로
 const SOCIAL = [
   // Figma: 카카오만 아이콘·글자 간격 0
-  { id: "kakao", label: "카카오로 회원가입", className: "bg-[#fae64d] text-ink" },
-  { id: "google", label: "구글로 회원가입", className: "gap-[10px] border border-toggle bg-white text-ink" },
+  { id: "kakao", name: "카카오로", className: "bg-[#fae64d] text-ink" },
+  { id: "google", name: "구글로", className: "gap-[10px] border border-toggle bg-white text-ink" },
 ] as const;
 
+// 로그인을 마치고 돌아올 곳 (로그인했으면 온보딩이 '안녕하세요'부터 이어진다)
+const AFTER_LOGIN = "/onboarding";
+
 function Login({ onNext }: { onNext: () => void }) {
+  // "이미 계정이 있으신가요? 로그인"을 누르면 버튼 문구만 "~로 로그인"으로 바뀐다 (카카오·구글은 가입과 로그인이 같은 동작)
+  const [mode, setMode] = useState<"회원가입" | "로그인">("회원가입");
   return (
     <div className="absolute top-[254px] left-[545px] flex w-[350px] flex-col gap-[70px]">
       <div className="flex flex-col items-center gap-[15px]">
         <Image src="/assets/onboarding/logo-lg.png" alt="Steadi" width={209} height={42} priority className="mr-[10px] h-[42px] w-[208.5px]" />
         <p className="text-[16px] leading-[23.2px] font-semibold text-ink-muted">스테디에 오신 것을 환영합니다</p>
       </div>
-      <div className="flex flex-col gap-[30px]">
+      <div className="relative flex flex-col gap-[30px]">
         <div className="flex flex-col gap-[10px]">
-          {SOCIAL.map((b) => (
-            <button
-              key={b.id}
-              type="button"
-              onClick={onNext}
-              className={`flex h-[46px] items-center rounded-[14px] px-[20px] text-[15px] leading-[21px] font-semibold hover:scale-[1.03] ${b.className}`}
-            >
-              <Image src={`/assets/onboarding/login-${b.id}.png`} alt="" width={22} height={22} className="size-[22px]" />
-              <span className="flex-1 text-center">{b.label}</span>
-            </button>
-          ))}
+          {SOCIAL.map((b) => {
+            const label = `${b.name} ${mode}`;
+            const inner = (
+              <>
+                <Image src={`/assets/onboarding/login-${b.id}.png`} alt="" width={22} height={22} className="size-[22px]" />
+                <span className="flex-1 text-center">{label}</span>
+              </>
+            );
+            const className = `flex h-[46px] w-full items-center rounded-[14px] px-[20px] text-[15px] leading-[21px] font-semibold ${b.className}`;
+            if (!isSupabaseConfigured)
+              return (
+                <button key={b.id} type="button" onClick={onNext} className={`${className} hover:scale-[1.03]`}>
+                  {inner}
+                </button>
+              );
+            return (
+              <form key={b.id} action={signInWith.bind(null, b.id, AFTER_LOGIN)}>
+                <SocialSubmit className={className}>{inner}</SocialSubmit>
+              </form>
+            );
+          })}
         </div>
         <p className="flex justify-center gap-[10px] text-[14px] leading-[19.6px] font-semibold">
-          <span className="text-[rgba(41,44,45,0.4)]">이미 계정이 있으신가요?</span>
-          <button type="button" onClick={onNext} className="text-[#292c2d]">
-            로그인
+          <span className="text-[rgba(41,44,45,0.4)]">
+            {mode === "회원가입" ? "이미 계정이 있으신가요?" : "처음 오셨나요?"}
+          </span>
+          <button
+            type="button"
+            onClick={() => setMode(mode === "회원가입" ? "로그인" : "회원가입")}
+            className="text-[#292c2d]"
+          >
+            {mode === "회원가입" ? "로그인" : "회원가입"}
           </button>
         </p>
+        {/* 주소에서 ?error=login을 읽는다. 정적 렌더에서도 빌드가 깨지지 않게 Suspense로 감싼다 */}
+        <Suspense fallback={null}>
+          <LoginError />
+        </Suspense>
       </div>
     </div>
+  );
+}
+
+// 로그인 버튼: 누른 뒤 카카오·구글 화면으로 넘어가기 전까지 다시 못 누르게
+function SocialSubmit({ className, children }: { className: string; children: ReactNode }) {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" disabled={pending} className={`${className} hover:scale-[1.03] disabled:cursor-wait disabled:opacity-60`}>
+      {children}
+    </button>
+  );
+}
+
+// 로그인이 실패하면 /onboarding?error=login으로 돌아온다 (src/lib/auth.ts, src/app/auth/callback)
+function LoginError() {
+  if (useSearchParams().get("error") !== "login") return null;
+  return (
+    <p role="alert" className="absolute top-full right-0 left-0 mt-[16px] text-center text-[14px] leading-[19.6px] font-semibold text-[#e5484d]">
+      로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.
+    </p>
   );
 }
 
