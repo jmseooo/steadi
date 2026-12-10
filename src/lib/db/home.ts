@@ -10,8 +10,8 @@ import type { Db } from "./session";
  * 오늘의 브리핑(연결된 경험 이야기)은 성장 화면을 DB에 연결할 때 같이 한다 — 그 전까지 DB 사용자에게는 안 보인다.
  */
 
-// 히스토리 아이콘이 있는 앱만 (AI 대화·사진 아이콘은 다현 — 백로그)
-const HISTORY_SOURCES = new Set<string>(["kakao", "notion", "calendar", "drive"]);
+// 히스토리 아이콘이 있는 앱만 (manual = 스테디가 한 일, 스테디 로고)
+const HISTORY_SOURCES = new Set<string>(["kakao", "notion", "calendar", "drive", "ai-chat", "photo", "manual"]);
 
 type ChangeRow = { id: string; project_id: string; kind: string; title: string; desc: string; action: string };
 type HistoryRow = { id: string; project_id: string | null; source: string; text: string; at: string };

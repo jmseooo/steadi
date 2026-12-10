@@ -9,19 +9,9 @@ import { THEMES } from "./data";
  * 경험 카드 자세히 보기 (Figma "경험카드" 153:6772 · 보관 후 153:7065)
  * 경험 카드를 누르면 열린다. 위 칩(경험 카드 · 프로젝트), 제목·감지 정보, 스테디가 정리한 경험·내용, 원문 보기,
  * 아래 고정 버튼 보관·메모·삭제. 보관하면 보관 버튼이 50px 아이콘으로 줄고 메모·삭제가 넓어진다.
- * 본문(정리한 경험·내용·원문)은 Figma 시안 문구 하나뿐이라 모든 카드에 같이 보여 준다 (카드별 내용 생기면 교체)
+ * 본문(정리한 경험·내용·원문)은 카드의 detail — 데이터 함수 getProjectDetail이 넣는다 (시연은 시안 문구, DB는 카드마다).
+ * detail이 없으면 제목·감지 앱만 보여 준다
  */
-
-const SAMPLE = {
-  date: "10.15(목) 14:00",
-  summary: "A구간에서 드럼 소리 때문에 보컬 팀원이 자기 목소리를 듣기 어려워해요.",
-  steps: [
-    { label: "상황", text: "전략안 3개 (SNS 챌린지·인플루언서 협업·오프라인 팝업) 중 선택 필요" },
-    { label: "판단", text: "팀 리소스·실행 가능성 기준으로 SNS 챌린지형 선택" },
-    { label: "행동", text: "노션에 전략안 비교 페이지 작성" },
-  ],
-  origin: { app: "Notion", text: "‘전략안 비교’ - 1. SNS 챌린지형,  2. 인플루언서 협업형, 3. 오프라인 팝업형 …" },
-};
 
 // 단계 이름 색: 파랑은 Figma(#027fc7), 분홍·주황은 시안이 없어 같은 밝기로 맞춘 색
 // 보라(영어 스터디)는 창 시안이 없어 프로젝트 태그 글자색을 씀
@@ -48,6 +38,7 @@ export default function ExperienceModal({
   // 카드 글은 4줄 → 창에서는 두 줄로 (앞 두 줄 / 나머지)
   const lines = card.text.split("\n");
   const title = `${lines.slice(0, 2).join(" ")}\n${lines.slice(2).join(" ")}`;
+  const d = card.detail;
 
   return (
     <Modal label="경험 카드" onClose={onClose}>
@@ -69,62 +60,67 @@ export default function ExperienceModal({
           <div className="flex flex-col gap-[5px] px-[6px]">
             <h2 className="text-[22px] leading-[31.9px] font-semibold whitespace-pre-line">{title}</h2>
             <p className="text-[14px] leading-[18.2px] font-semibold text-disabled">
-              {SAMPLE.date} · {card.source === "notion" ? "노션" : "카카오톡"} 감지
+              {d && `${d.date} · `}
+              {card.source === "notion" ? "노션" : "카카오톡"} 감지
             </p>
           </div>
 
-          <section className="flex flex-col gap-[12px] px-[6px]">
-            <SectionLabel color={color}>스테디가 정리한 경험</SectionLabel>
-            <p className="rounded-[16px] px-[18px] py-[14px]" style={{ background: `color-mix(in srgb, ${c.chipBg} 50%, transparent)` }}>
-              <span className="bg-clip-text text-[14px] leading-[21px] font-semibold text-transparent" style={accentText}>
-                {SAMPLE.summary}
-              </span>
-            </p>
-          </section>
+          {d && (
+            <>
+              <section className="flex flex-col gap-[12px] px-[6px]">
+                <SectionLabel color={color}>스테디가 정리한 경험</SectionLabel>
+                <p className="rounded-[16px] px-[18px] py-[14px]" style={{ background: `color-mix(in srgb, ${c.chipBg} 50%, transparent)` }}>
+                  <span className="bg-clip-text text-[14px] leading-[21px] font-semibold text-transparent" style={accentText}>
+                    {d.summary}
+                  </span>
+                </p>
+              </section>
 
-          <section className="flex flex-col gap-[18px] px-[6px]">
-            <div className="flex flex-col gap-[12px]">
-              <SectionLabel color={color}>스테디가 정리한 내용</SectionLabel>
-              <ol className="flex flex-col gap-[16px] px-[2px]">
-                {SAMPLE.steps.map((s, i) => (
-                  <li key={s.label} className="relative flex gap-[12px]">
-                    <span
-                      aria-hidden
-                      className="flex size-[22px] shrink-0 items-center justify-center rounded-full"
-                      style={{ background: `radial-gradient(closest-side, ${dot.ring[0]}, ${dot.ring[1]})` }}
-                    >
-                      <span className="size-[8px] rounded-full border" style={{ background: dot.inner, borderColor: dot.border }} />
-                    </span>
-                    {i < SAMPLE.steps.length - 1 && (
-                      <span
-                        aria-hidden
-                        className="absolute top-[29px] left-[10.5px] h-[25px] border-l border-dashed"
-                        style={{ borderColor: dot.inner }}
-                      />
-                    )}
-                    <div className="flex flex-col gap-[2px]">
-                      <span className="text-[13px] leading-[22px] font-semibold" style={{ color: STEP_LABEL[color] }}>
-                        {s.label}
-                      </span>
-                      <span className="w-fit bg-clip-text text-[14px] leading-[21px] font-semibold text-transparent" style={accentText}>
-                        {s.text}
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
+              <section className="flex flex-col gap-[18px] px-[6px]">
+                <div className="flex flex-col gap-[12px]">
+                  <SectionLabel color={color}>스테디가 정리한 내용</SectionLabel>
+                  <ol className="flex flex-col gap-[16px] px-[2px]">
+                    {d.steps.map((s, i) => (
+                      <li key={s.label} className="relative flex gap-[12px]">
+                        <span
+                          aria-hidden
+                          className="flex size-[22px] shrink-0 items-center justify-center rounded-full"
+                          style={{ background: `radial-gradient(closest-side, ${dot.ring[0]}, ${dot.ring[1]})` }}
+                        >
+                          <span className="size-[8px] rounded-full border" style={{ background: dot.inner, borderColor: dot.border }} />
+                        </span>
+                        {i < d.steps.length - 1 && (
+                          <span
+                            aria-hidden
+                            className="absolute top-[29px] left-[10.5px] h-[25px] border-l border-dashed"
+                            style={{ borderColor: dot.inner }}
+                          />
+                        )}
+                        <div className="flex flex-col gap-[2px]">
+                          <span className="text-[13px] leading-[22px] font-semibold" style={{ color: STEP_LABEL[color] }}>
+                            {s.label}
+                          </span>
+                          <span className="w-fit bg-clip-text text-[14px] leading-[21px] font-semibold text-transparent" style={accentText}>
+                            {s.text}
+                          </span>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
 
-            <div className="flex items-center gap-[15px] rounded-[16px] bg-[rgba(26,26,26,0.03)] px-[18px] py-[14px] text-[14px] leading-[21px]">
-              <span className="shrink-0 font-semibold">원문 보기</span>
-              <span className="min-w-0 flex-1 truncate text-[#47484c]">
-                {SAMPLE.origin.app} {SAMPLE.origin.text}
-              </span>
-              <svg width="10" height="6" viewBox="0 0 10 6" fill="none" className="shrink-0" aria-hidden>
-                <path d="M1 1L5 5L9 1" stroke="#B9BBC0" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </div>
-          </section>
+                <div className="flex items-center gap-[15px] rounded-[16px] bg-[rgba(26,26,26,0.03)] px-[18px] py-[14px] text-[14px] leading-[21px]">
+                  <span className="shrink-0 font-semibold">원문 보기</span>
+                  <span className="min-w-0 flex-1 truncate text-[#47484c]">
+                    {d.origin.app} {d.origin.text}
+                  </span>
+                  <svg width="10" height="6" viewBox="0 0 10 6" fill="none" className="shrink-0" aria-hidden>
+                    <path d="M1 1L5 5L9 1" stroke="#B9BBC0" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </div>
+              </section>
+            </>
+          )}
         </div>
       </div>
 

@@ -118,3 +118,22 @@ export async function digestNewProjects(
   }
   return { ok: true, results };
 }
+
+/**
+ * 5) 찾은 프로젝트 화면에서 체크를 끈 프로젝트 지우기 (groupMyRecords가 이미 저장해 둔 것).
+ * 기록은 남는다 (project_id만 비워짐 — 다음에 다시 묶일 수 있음). 경험 카드 등은 아직 없지만 있으면 cascade로 같이 지워진다.
+ * 로그인 사용자 권한(RLS)이라 남의 프로젝트 id를 넣어도 지워지지 않는다.
+ */
+export async function removeProjects(ids: string[]): Promise<Ok<{ removed: number }> | Fail> {
+  if (!(await getCurrentUser())) return fail("login", "로그인이 필요해요");
+  const valid = ids.filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  if (!valid.length) return { ok: true, removed: 0 };
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.from("projects").delete().in("id", valid).select("id");
+    if (error) throw error;
+    return { ok: true, removed: data.length };
+  } catch (e) {
+    return caught(e);
+  }
+}

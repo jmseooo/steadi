@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import Breadcrumb from "../Breadcrumb";
+import EmptyState from "../EmptyState";
 import FilterChips from "../FilterChips";
 import FolderArt from "../FolderArt";
 import { ConnectedCard, ExperienceCard, type ConnectedCardData, type ExperienceCardData } from "./Cards";
@@ -26,6 +27,7 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
   const [opened, setOpened] = useState<ExperienceCardData | null>(null);
   const [archived, setArchived] = useState<string[]>([]);
   const closeModal = useCallback(() => setOpened(null), []);
+  const hasCards = project.bundles.connected.count > 0 || project.bundles.experience.count > 0;
   const selectTab = (t: (typeof TABS)[number]) => {
     setTab(t);
     if (t === "경험 모음") setView("묶음");
@@ -50,8 +52,14 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
           {tab === "경험 모음" && view !== "묶음" && <FilterChips items={VIEWS} value={view} onChange={setView} />}
         </section>
 
-        {tab === "경험 모음" && view === "묶음" && (
+        {/* 카드가 하나도 없으면 빈 화면, 한쪽만 비면 그 묶음만 숨긴다 */}
+        {tab === "경험 모음" && view === "묶음" && !hasCards && (
+          <EmptyState className="pt-[120px]" title="아직 경험 카드가 없어요" desc="연결한 서비스의 기록에서 새벽마다 경험 카드를 만들어요" />
+        )}
+
+        {tab === "경험 모음" && view === "묶음" && hasCards && (
           <div className="mt-[40px] flex flex-wrap gap-[27px] max-sm:justify-center">
+            {project.bundles.connected.count > 0 && (
             <Bundle
               title="연결된 경험 카드"
               meta={`카드 ${project.bundles.connected.count}개 · ${project.bundles.connected.createdAgo} 생성`}
@@ -66,6 +74,8 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
                 </div>
               ))}
             </Bundle>
+            )}
+            {project.bundles.experience.count > 0 && (
             <Bundle
               title="경험 카드"
               meta={`카드 ${project.bundles.experience.count}개 · ${project.bundles.experience.createdAgo} 생성`}
@@ -77,6 +87,7 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
                 </div>
               ))}
             </Bundle>
+            )}
           </div>
         )}
 
@@ -291,7 +302,11 @@ function Steps({ steps, theme }: { steps: Step[]; theme: DetailTheme }) {
   );
 }
 
-function Insight({ insight, theme }: { insight: ProjectDetailData["insight"]; theme: DetailTheme }) {
+// 인사이트가 아직 없으면 (DB는 null → 빈 제목) 새벽 정리를 기다린다는 문구
+const NO_INSIGHT = { title: "아직 정리한 흐름이 없어요", desc: "기록이 쌓이면 새벽 3시에\n이 프로젝트의 지금을 정리해 드릴게요" };
+
+function Insight({ insight: given, theme }: { insight: ProjectDetailData["insight"]; theme: DetailTheme }) {
+  const insight = given.title ? given : NO_INSIGHT;
   return (
     <section className="relative h-[315px] w-[535px] max-w-full shrink-0 overflow-hidden rounded-[32px] bg-white/50">
       <Image

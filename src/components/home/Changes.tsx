@@ -37,12 +37,15 @@ export default function Changes({ changes, projects: all }: { changes: Change[];
     <section className="flex min-w-0 flex-1 flex-col gap-[18px]">
       <div className="flex flex-col gap-[12px] px-[10px]">
         <h2 className="text-[18px] leading-[25.2px] font-bold">주요 변경 사항</h2>
-        <FilterChips
-          items={labels}
-          value={labels[keys.indexOf(current)]}
-          onChange={(label) => setFilter(keys[labels.indexOf(label)])}
-          height={34}
-        />
+        {/* 변경 사항이 하나도 없으면 "전체 0" 칩 하나만 남아 어색해서 숨긴다 */}
+        {items.length > 0 && (
+          <FilterChips
+            items={labels}
+            value={labels[keys.indexOf(current)]}
+            onChange={(label) => setFilter(keys[labels.indexOf(label)])}
+            height={34}
+          />
+        )}
       </div>
 
       {shown.length > 0 ? (
@@ -58,7 +61,8 @@ export default function Changes({ changes, projects: all }: { changes: Change[];
           ))}
         </ul>
       ) : (
-        <p className="pt-[80px] text-center text-[16px] leading-[20px] font-bold text-ink-sub">새로운 변경 사항이 없어요</p>
+        // 옆 스테디 히스토리 빈 문구(빈 상자 위에서 203px)와 같은 높이 (lg에서 나란할 때)
+        <p className="pt-[80px] text-center text-[16px] leading-[20px] font-bold text-ink-sub lg:pt-[203px]">새로운 변경 사항이 없어요</p>
       )}
     </section>
   );

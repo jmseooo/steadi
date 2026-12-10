@@ -1,6 +1,6 @@
 import type { ProjectTone } from "../projectColors";
 import type { Project } from "../ProjectFolder";
-import type { ConnectedCardData, ExperienceCardData } from "./Cards";
+import type { ConnectedCardData, ExperienceCardData, ExperienceDetail } from "./Cards";
 
 export type Step = { label: string; state: "done" | "current" | "todo"; detail?: string; current?: string };
 
@@ -571,3 +571,15 @@ export const PROJECT_LIST: ProjectListItem[] = [
   { title: "밴드 동아리", color: "blue", experiences: 32, updated: "2시간", startedAt: "2026.09.01", status: "진행 중", href: "/projects/band" },
   { title: "영어 스터디", color: "purple", experiences: 32, updated: "2시간", startedAt: "2026.09.15", status: "진행 중", href: "/projects/english" },
 ];
+
+// 경험 카드 자세히 보기 본문 (시연). Figma 시안 문구가 하나뿐이라 시연 카드는 모두 이 본문 (데이터 함수 getProjectDetail이 붙인다)
+export const EXPERIENCE_SAMPLE: ExperienceDetail = {
+  date: "10.15(목) 14:00",
+  summary: "A구간에서 드럼 소리 때문에 보컬 팀원이 자기 목소리를 듣기 어려워해요.",
+  steps: [
+    { label: "상황", text: "전략안 3개 (SNS 챌린지·인플루언서 협업·오프라인 팝업) 중 선택 필요" },
+    { label: "판단", text: "팀 리소스·실행 가능성 기준으로 SNS 챌린지형 선택" },
+    { label: "행동", text: "노션에 전략안 비교 페이지 작성" },
+  ],
+  origin: { app: "Notion", text: "‘전략안 비교’ - 1. SNS 챌린지형,  2. 인플루언서 협업형, 3. 오프라인 팝업형 …" },
+};

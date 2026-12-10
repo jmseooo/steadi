@@ -79,7 +79,15 @@ export function ConnectedCard({ card, size = 280 }: { card: ConnectedCardData; s
   );
 }
 
-export type ExperienceCardData = { tag: string; text: string; source: "notion" | "kakao" };
+export type ExperienceCardData = { tag: string; text: string; source: "notion" | "kakao"; detail?: ExperienceDetail };
+
+/** 경험 카드 자세히 보기 본문 (ExperienceModal): 감지 시각, 스테디가 정리한 경험·내용(상황·판단·행동), 원문 보기 */
+export type ExperienceDetail = {
+  date: string; // "10.15(목) 14:00"
+  summary: string;
+  steps: { label: string; text: string }[];
+  origin: { app: string; text: string; url?: string }; // app: 화면에 보일 앱 이름
+};
 
 // 경험 카드 글자 그라데이션 (프로젝트 색별)
 const EXP_TEXT: Record<ProjectTone, string> = {
