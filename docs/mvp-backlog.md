@@ -140,7 +140,9 @@
 
 - [x] 🟢 **윤진** 시험용 가짜 대화 만들기: `scripts/ai/samples/kakao-band.txt`처럼 마케팅 공모전·자기소개서·영어 스터디 각 20~30줄 → `node scripts/ai/digest.mjs [파일]`로 돌려 보기
 - [ ] 🟡 ② AI 대화 파일 파서: ChatGPT·Claude 내보내기 파일(JSON)을 읽어 카톡 파서와 같은 모양으로 → 저장 함수로 넣기
-- [ ] 🟡 ② 사진 업로드: 사용자가 고른 사진만, 압축해서 Supabase Storage에 (사진 설명 글은 `raw_records`에)
+- [x] 🟡 **윤진** ② 사진 업로드: 사용자가 고른 사진만, 압축해서 Supabase Storage에 (사진 설명 글은 `raw_records`에)
+  - 민서와 정함: 기기에서 직접 골라 올림 · AI가 사진을 보고 설명을 쓰고 사용자가 고칠 수 있게 · Storage는 비공개 버킷, 자기 폴더만 올리고 보기 (`supabase/mvp/005_photos.sql` 초안을 PR로, 실행은 민서) · 사진↔기록 연결은 `raw_records`에 새 칸 `media_path` (`model.ts`도 같이)
+  - [x] **윤진** 업로드·저장·수정 (PR #10): `uploadPhoto(file, { description, title })` (`src/lib/photos/`) — 긴 변 1600px·webp로 줄여 `photos/<user_id>/`에 올리고 기록 저장, 설명 고치기·지우기. 설명은 비워도 됨(`text = ''`, 사진만 — 새벽에 AI가 채움). 시험 `/dev/photos`. 남은 것: 실제 업로드 화면 위치(다현), 사진 분석 동의(제나), AI 설명 배치(민서 아래 줄)
   - [x] **민서** `005_photos.sql` Supabase 실행 (PR #10 윤진 초안): 비공개 `photos` 버킷·자기 폴더 정책·`raw_records.media_path`+주인 검사. 시험: 남의 폴더·png·공개 주소·남의 경로 모두 막힘 (2026-12-09)
   - [ ] 🔴 **민서** `gemini.ts` 이미지 보내기 옵션 + 새벽 배치 "설명 없는 사진(text = '') → AI 설명 채우기"를 정리 앞에, 정리는 빈 글 기록 건너뛰기
   - [x] **민서** 회원 탈퇴 처리 때 Storage `photos/<user_id>/`도 지우기 — `withdrawAccount` (`src/lib/account/actions.ts`): 사진 파일 → 사용자 삭제(cascade) → 로그아웃. 시험: 내 사진만 지워짐, 기록 cascade (2026-12-10)
