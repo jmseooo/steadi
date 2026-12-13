@@ -9,7 +9,7 @@ import { markOnboarded } from "../OnboardingGate";
 import { signInWith } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { SOURCE_NAME, type SourceApp } from "@/lib/model";
-import { digestNewProjects, groupMyRecords, type OnboardingProject } from "@/lib/onboarding/actions";
+import { digestNewProjects, groupMyRecords, removeProjects, type OnboardingProject } from "@/lib/onboarding/actions";
 import { track } from "@/lib/ut";
 import type { ProfileService } from "../profileData";
 import { KAKAO_UPLOAD_READY } from "@/lib/kakao/upload";
@@ -160,6 +160,21 @@ export default function Onboarding({ debug = {}, live }: { debug?: OnboardingDeb
         }
       })
       .catch(() => setFound({ status: "error", error: "failed", message: "잠시 뒤 다시 시도해 주세요." }));
+  };
+  // 실제: 찾은 프로젝트에서 체크를 끈 것은 DB에서 지운다 (groupMyRecords가 이미 저장해 둠. 기록은 남아 다음에 다시 묶일 수 있음).
+  // 지우기가 실패해도 흐름은 막지 않고 다음으로 넘어간다 (그 프로젝트는 DB에 남는다)
+  const [removing, setRemoving] = useState(false);
+  const confirmFound = async () => {
+    const unpicked = live ? foundProjects.filter((p) => !picked.includes(p.id)).map((p) => p.id) : [];
+    if (unpicked.length > 0) {
+      setRemoving(true);
+      const r = await removeProjects(unpicked).catch(() => null);
+      setRemoving(false);
+      // 지운 프로젝트는 목록에서도 뺀다 (이전으로 돌아와 다시 찾아도 남아 있지 않게)
+      if (r?.ok) setFound({ status: "ok", projects: foundProjects.filter((p) => picked.includes(p.id)) });
+    }
+    setGoalIndex(0);
+    setStep(goalProjects.length > 0 ? "goal" : "done");
   };
   // 찾기 진행 화면의 설명: 연결된 서비스 이름 (실제) / 고른 서비스 이름 (시연)
   const findDesc = live
@@ -364,10 +379,8 @@ export default function Onboarding({ debug = {}, live }: { debug?: OnboardingDeb
           picked={picked}
           onChange={setPicked}
           onPrev={() => setStep("service")}
-          onNext={() => {
-            setGoalIndex(0);
-            setStep(goalProjects.length > 0 ? "goal" : "done");
-          }}
+          onNext={confirmFound}
+          busy={removing}
         />
       )}
 
@@ -1028,12 +1041,15 @@ function FoundProjects({
   onChange,
   onPrev,
   onNext,
+  busy = false,
 }: {
   projects: FoundProject[];
   picked: string[];
   onChange: (ids: string[]) => void;
   onPrev: () => void;
   onNext: () => void;
+  /** 체크를 끈 프로젝트를 지우는 중: 두 번 누르지 않게 버튼을 잠근다 */
+  busy?: boolean;
 }) {
   return (
     <div className="absolute top-[212px] left-[273px] flex h-[410px] w-[894px] flex-col justify-between">
@@ -1071,7 +1087,7 @@ function FoundProjects({
         <Button variant="secondary" className="w-[85px]" onClick={onPrev}>
           이전
         </Button>
-        <Button className="w-[240px]" disabled={picked.length === 0} onClick={onNext}>
+        <Button className="w-[240px]" disabled={picked.length === 0 || busy} onClick={onNext}>
           선택한 프로젝트 {picked.length}개 확인하기
         </Button>
       </div>
