@@ -13,8 +13,10 @@ import { digestNewProjects, groupMyRecords, type OnboardingProject } from "@/lib
 import { track } from "@/lib/ut";
 import type { ProfileService } from "../profileData";
 import { KAKAO_UPLOAD_READY } from "@/lib/kakao/upload";
+import { PHOTO_UPLOAD_READY } from "@/lib/photos/screen";
 import GoalChat from "./GoalChat";
 import KakaoUpload from "./KakaoUpload";
+import PhotoUpload from "./PhotoUpload";
 import {
   DEVICE_PROGRESS,
   FIND_PROGRESS,
@@ -39,7 +41,7 @@ import {
   type StepState,
 } from "./ui";
 
-type Step = "login" | "welcome" | "method" | "device" | "service" | "kakao" | "finding" | "found" | "goal" | "digest" | "done";
+type Step = "login" | "welcome" | "method" | "device" | "service" | "kakao" | "photos" | "finding" | "found" | "goal" | "digest" | "done";
 
 // 진행 막대: 시작 방식·기기 연결 1/3, 서비스 연결·프로젝트 찾기 2/3, 이후 꽉 참
 const PROGRESS: Record<Step, number> = {
@@ -49,6 +51,7 @@ const PROGRESS: Record<Step, number> = {
   device: 1 / 3,
   service: 2 / 3,
   kakao: 2 / 3,
+  photos: 2 / 3,
   finding: 2 / 3,
   found: 1,
   goal: 1,
@@ -127,7 +130,7 @@ export default function Onboarding({ debug = {}, live }: { debug?: OnboardingDeb
   );
   const [found, setFound] = useState<FindState | null>(null);
   // 카톡 파일을 올리고 돌아왔을 때 서비스 목록에 보일 한 줄 (노션 결과 한 줄보다 나중 것이 보인다)
-  const [kakaoNotice, setKakaoNotice] = useState<OnboardingLive["notice"]>();
+  const [uploadNotice, setUploadNotice] = useState<OnboardingLive["notice"]>();
   const [methods, setMethods] = useState<string[]>(debug.modal ? ["device"] : []);
   const [askPermission, setAskPermission] = useState(Boolean(debug.modal));
   const [services, setServices] = useState<ServiceId[]>(["notion", "kakao"]);
@@ -325,8 +328,9 @@ export default function Onboarding({ debug = {}, live }: { debug?: OnboardingDeb
           onChange={setServices}
           onPrev={() => setStep("method")}
           onNext={() => (live ? findProjects() : setStep("finding"))}
-          live={live && { ...live, notice: kakaoNotice ?? live.notice }}
+          live={live && { ...live, notice: uploadNotice ?? live.notice }}
           onKakao={() => setStep("kakao")}
+          onPhotos={() => setStep("photos")}
         />
       )}
 
@@ -334,9 +338,20 @@ export default function Onboarding({ debug = {}, live }: { debug?: OnboardingDeb
         <KakaoUpload
           onCancel={() => setStep("service")}
           onSaved={(text) => {
-            setKakaoNotice({ ok: true, text });
+            setUploadNotice({ ok: true, text });
             setStep("service");
             router.refresh(); // 카카오톡 연결 상태를 다시 읽는다
+          }}
+        />
+      )}
+
+      {step === "photos" && (
+        <PhotoUpload
+          onCancel={() => setStep("service")}
+          onSaved={(notice) => {
+            setUploadNotice(notice);
+            setStep("service");
+            router.refresh(); // 사진 연결 상태를 다시 읽는다
           }}
         />
       )}
@@ -820,6 +835,7 @@ function ServiceSelect({
   onNext,
   live,
   onKakao,
+  onPhotos,
 }: {
   selected: ServiceId[];
   onChange: (ids: ServiceId[]) => void;
@@ -827,8 +843,9 @@ function ServiceSelect({
   onNext: () => void;
   live?: OnboardingLive;
   onKakao: () => void;
+  onPhotos: () => void;
 }) {
-  if (live) return <ServiceConnect live={live} onPrev={onPrev} onNext={onNext} onKakao={onKakao} />;
+  if (live) return <ServiceConnect live={live} onPrev={onPrev} onNext={onNext} onKakao={onKakao} onPhotos={onPhotos} />;
   const all = selected.length === SERVICES.length;
   const toggle = (id: ServiceId) =>
     onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
@@ -915,11 +932,13 @@ function ServiceConnect({
   onPrev,
   onNext,
   onKakao,
+  onPhotos,
 }: {
   live: OnboardingLive;
   onPrev: () => void;
   onNext: () => void;
   onKakao: () => void; // 카톡은 허용 화면 대신 파일 올리기 화면 (여러 번 올릴 수 있다)
+  onPhotos: () => void; // 사진도 허용 화면 대신 사진 올리기 화면 (여러 번 올릴 수 있다)
 }) {
   const rows = SERVICES.map((s) => ({ ...s, conn: live.services.find((c) => c.key === SOURCE_OF[s.id]) }));
   const connected = rows.filter((r) => r.conn?.state === "on").length;
@@ -951,11 +970,11 @@ function ServiceConnect({
                   <ServiceIcon src={icon} />
                   {name}
                 </span>
-                {id === "kakao" && KAKAO_UPLOAD_READY ? (
+                {(id === "kakao" && KAKAO_UPLOAD_READY) || (id === "photos" && PHOTO_UPLOAD_READY) ? (
                   <span className="flex items-center gap-[10px]">
                     {conn?.state === "on" && <span className="text-[13px] leading-[19.5px] font-semibold text-ink-muted">연결됨</span>}
-                    <button type="button" onClick={onKakao} className={`${link} bg-ink text-white`}>
-                      {conn?.state === "on" ? "더 올리기" : "파일 올리기"}
+                    <button type="button" onClick={id === "kakao" ? onKakao : onPhotos} className={`${link} bg-ink text-white`}>
+                      {conn?.state === "on" ? "더 올리기" : id === "kakao" ? "파일 올리기" : "사진 올리기"}
                     </button>
                   </span>
                 ) : conn?.state === "on" ? (
