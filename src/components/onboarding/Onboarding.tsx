@@ -264,7 +264,7 @@ export default function Onboarding({ debug = {}, live }: { debug?: OnboardingDeb
       {step === "method" && (
         <Frame
           left={
-            <Heading title="프로젝트를 어떻게 가져올까요?" desc={"사용할 방법을 선택해 주세요.\n여러 방법을 한께 선택할 수 있어요."} />
+            <Heading title="프로젝트를 어떻게 가져올까요?" desc={"사용할 방법을 선택해 주세요.\n여러 방법을 함께 선택할 수 있어요."} />
           }
           right={
             <ul className="flex w-[277px] flex-col gap-[25px]">
