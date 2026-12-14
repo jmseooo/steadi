@@ -147,7 +147,7 @@
   - [ ] 🔴 **민서** `gemini.ts` 이미지 보내기 옵션 + 새벽 배치 "설명 없는 사진(text = '') → AI 설명 채우기"를 정리 앞에, 정리는 빈 글 기록 건너뛰기
   - [x] **민서** 회원 탈퇴 처리 때 Storage `photos/<user_id>/`도 지우기 — `withdrawAccount` (`src/lib/account/actions.ts`): 사진 파일 → 사용자 삭제(cascade) → 로그아웃. 시험: 내 사진만 지워짐, 기록 cascade (2026-12-10)
   - [x] **민서** 온보딩에서 체크를 끈 프로젝트 지우기 — `removeProjects(ids)` (`src/lib/onboarding/actions.ts`, 기록은 남김). 시험: 남의 프로젝트는 안 지워짐 (2026-12-10)
-  - [ ] **다현** 찾은 프로젝트 화면에서 "다음"을 누를 때 체크를 끈 프로젝트 id로 `removeProjects` 부르기 (PR #11 질문 1)
+  - [x] **다현** 찾은 프로젝트 화면에서 "다음"을 누를 때 체크를 끈 프로젝트 id로 `removeProjects` 부르기 (PR #11 질문 1) — PR `feat/remove-unpicked`
   - [ ] **제나** 카카오 비즈 앱 전환 → 이메일 선택 동의 + Supabase "Allow users without an email" (PR #12), 이미 가입한 사람 로그인 → 프로젝트 1개 이상이면 홈
 - [ ] 🟡 ⑤ Google 캘린더 일정 읽기 (읽기 전용) → `raw_records`
 - [x] 🟡 **윤진** Profile > 서비스 연결: 연결된 서비스 목록 보여 주기·해제 (`connections`)
