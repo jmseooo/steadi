@@ -130,7 +130,7 @@
 
 - [ ] 🟢 Supabase Owner 일: 윤진·다현을 `Steadi` 조직에 Developer로 초대, secret 키 발급해 민서에게 비공개 전달
 - [ ] 🟡 Kakao Developers 앱 등록 + Google Cloud OAuth 클라이언트 → Supabase Auth 공급자 설정 (`docs/team/jena-console.md`)
-- [ ] 🟡 ① 로그인 화면 버튼을 실제 카카오·구글 로그인에 연결, 로그아웃 (민서 로그인 뼈대 위에) — **제나** 작업 중 `feat/login-buttons`
+- [x] 🟡 ① 로그인 화면 버튼을 실제 카카오·구글 로그인에 연결, 로그아웃 (민서 로그인 뼈대 위에) — PR #12 합침 (구글 됨, 카카오는 비즈 앱 전환 중)
 - [ ] 🟡 ② 카톡 대화 파일 파서를 `src/`로 옮기기 (`scripts/ai/digest.mjs`의 `parseKakao`에서 시작) + 아이폰·안드로이드 내보내기 형식 지원
 - [ ] 🟡 ② 카톡 파일 업로드 → 파서 → 민서의 저장 함수로 `raw_records`에 넣기
 - [ ] 🟡 ② AI 분석 동의: 화면에서 고른 대화방을 `consents`에 저장, 동의 안 한 기록은 분석에서 빼기
@@ -175,7 +175,10 @@
 - [x] 🟡 **다현** 디자인 확인 (#5) — PR #16 (`feat/design-check`) (빈 화면은 `feat/empty-states`): "내일 아침에 정리돼요" 안내, 노션 연결 끊김 → 다시 연결 안내, 브리핑·히스토리·경험 묶음 빈 화면, 히스토리 "진행중" 칩, 애플 로그인 버튼, 피드백 상세 "~에서 열기"(카톡일 때·노션 외 아이콘)
 - [ ] 🟡 로그아웃·회원 탈퇴 확인 창, 타임라인 단계 직접 고치기, "참석 여부 답하기" → 답장 초안 복사 창
   - [x] **다현** 로그아웃·회원 탈퇴 확인 창 (시안: 430×280, 취소·확인) — PR #14 (`feat/logout-confirm`)
-  - [ ] **민서** 회원 탈퇴 실제 삭제: `src/lib/account/actions.ts`의 `withdrawAccount` (auth.users 삭제 → cascade, 사진 파일, signOut 후 /onboarding)
+  - [x] **민서** 회원 탈퇴 실제 삭제: `src/lib/account/actions.ts`의 `withdrawAccount` (auth.users 삭제 → cascade, 사진 파일, signOut 후 /onboarding)
+  - [x] **민서** 006 (`supabase/mvp/006_steps_edit_change_draft.sql`, 실행함): `projects.steps_edited_at` — 값이 있으면 새벽 정리가 타임라인을 덮어쓰지 않음 · `changes.draft` — 버튼을 누르면 보여 줄 글(답장 초안·조정안·준비 목록), 새벽 AI가 같이 씀, 홈 `Change.draft`로 읽힘. 시험: 고친 프로젝트 steps 그대로·안 고친 건 바뀜, 초안 "7시로 바뀐 거 확인했어요! 토요일 합주 [참석할게요 / 이번엔 어려워요]." (2026-12-14, PR #21 댓글)
+  - [ ] **다현** 타임라인 단계 직접 고치기 화면 + 저장 (`steps`와 `steps_edited_at = now()`를 같이)
+  - [ ] **다현** 변경 카드 버튼 → 초안 복사 창 (`draft`가 비어 있으면 버튼 숨김 — 예전 카드)
 
 ## 같이
 

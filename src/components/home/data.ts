@@ -52,7 +52,8 @@ export const HOME_PROJECTS: HomeProjects = Object.fromEntries(
   (Object.entries(PROJECT_NAME) as [ProjectColor, string][]).map(([tone, name]) => [tone, { name, tone }]),
 );
 
-export type Change = { id: string; project: string; kind: string; title: string; desc: string; action: string };
+/** draft: 버튼을 누르면 보여 줄 글 (답장 초안·조정안·준비 목록). 비어 있으면 버튼을 숨긴다 */
+export type Change = { id: string; project: string; kind: string; title: string; desc: string; action: string; draft?: string };
 
 // 주요 변경 사항. "캠페인 타깃" 카드는 Figma 태그가 자기소개서였지만 내용·필터 개수(마케팅 공모전 2, 자기소개서 1)에 맞춰 마케팅 공모전으로
 export const CHANGES: Change[] = [

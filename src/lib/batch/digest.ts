@@ -21,7 +21,8 @@ const EXISTING_CARDS = 30; // 같은 카드를 또 만들지 않게 알려 주�
 const GAP_MS = 4000; // Gemini 호출 사이 간격 (무료 등급 몰림 막기)
 
 type Row = { id: string; source: SourceApp; source_title: string; url: string | null; author: string | null; text: string; at: string };
-export type ProjectRow = { id: string; name: string; goal: string; steps: ProjectStep[] };
+/** steps_edited_at: 사용자가 타임라인을 직접 고친 때 — 있으면 steps를 덮어쓰지 않는다 (006) */
+export type ProjectRow = { id: string; name: string; goal: string; steps: ProjectStep[]; steps_edited_at: string | null };
 
 export type DigestResult = {
   projectId: string;
@@ -192,13 +193,14 @@ export async function digestOneProject(db: AdminClient, userId: string, project:
     check(
       await db
         .from("changes")
-        .insert(digest.changes.map((c) => ({ ...own, kind: c.kind, title: c.title, desc: c.desc, action: c.action, at: now }))),
+        .insert(digest.changes.map((c) => ({ ...own, kind: c.kind, title: c.title, desc: c.desc, action: c.action, draft: c.draft ?? "", at: now }))),
     );
   }
   check(
     await db
       .from("projects")
-      .update({ ...(digest.steps.length && { steps: digest.steps }), insight: digest.insight })
+      // 사용자가 직접 고친 타임라인은 그대로 둔다 (AI에게는 위에서 참고로만 보여 줌)
+      .update({ ...(digest.steps.length && !project.steps_edited_at && { steps: digest.steps }), insight: digest.insight })
       .eq("id", project.id)
       .eq("user_id", userId),
   );
@@ -238,7 +240,7 @@ export async function digestUser(db: AdminClient, userId: string, opts: { gapMs?
 
   const [me, { data: projects }] = await Promise.all([
     myNames(db, userId),
-    db.from("projects").select("id, name, goal, steps").eq("user_id", userId).eq("status", "진행 중").order("created_at"),
+    db.from("projects").select("id, name, goal, steps, steps_edited_at").eq("user_id", userId).eq("status", "진행 중").order("created_at"),
   ]);
 
   const results: DigestResult[] = [];

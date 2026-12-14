@@ -129,7 +129,8 @@ export type Suggestion = {
 };
 
 /** 홈 주요 변경 사항 (home Change) */
-export type Change = { id: string; projectId: string; kind: string; title: string; desc: string; action: string; at: string };
+/** draft: 버튼을 누르면 보여 줄 글 (답장 초안·조정안·준비 목록 — 복사해서 직접 보낸다). 예전 카드는 빈 글 */
+export type Change = { id: string; projectId: string; kind: string; title: string; desc: string; action: string; draft: string; at: string };
 
 /** 스테디 히스토리 (home HistoryItem). 실시간 "확인하고 있어요"는 없애고 끝난 작업 기록만 남긴다 */
 export type HistoryItem = { id: string; source: SourceApp; projectId: string; text: string; at: string };

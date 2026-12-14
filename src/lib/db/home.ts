@@ -13,7 +13,7 @@ import type { Db } from "./session";
 // 히스토리 아이콘이 있는 앱만 (manual = 스테디가 한 일, 스테디 로고)
 const HISTORY_SOURCES = new Set<string>(["kakao", "notion", "calendar", "drive", "ai-chat", "photo", "manual"]);
 
-type ChangeRow = { id: string; project_id: string; kind: string; title: string; desc: string; action: string };
+type ChangeRow = { id: string; project_id: string; kind: string; title: string; desc: string; action: string; draft: string };
 type HistoryRow = { id: string; project_id: string | null; source: string; text: string; at: string };
 
 export async function readHome({ supabase }: Db): Promise<{ projects: HomeProjects; changes: Change[]; history: HistoryItem[] }> {
@@ -21,7 +21,7 @@ export async function readHome({ supabase }: Db): Promise<{ projects: HomeProjec
     supabase.from("projects").select("id, name, color").order("created_at"),
     supabase
       .from("changes")
-      .select('id, project_id, kind, title, "desc", action')
+      .select('id, project_id, kind, title, "desc", action, draft')
       .eq("dismissed", false)
       .order("at", { ascending: false })
       .limit(30),
@@ -42,6 +42,7 @@ export async function readHome({ supabase }: Db): Promise<{ projects: HomeProjec
       title: c.title,
       desc: c.desc,
       action: c.action,
+      draft: c.draft,
     })),
     history: (history.data as HistoryRow[])
       .filter((h) => HISTORY_SOURCES.has(h.source))

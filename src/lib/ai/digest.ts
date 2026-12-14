@@ -60,6 +60,10 @@ changes: 마감·일정·장소·분량·인원처럼 밖에서 주어진 프로
 - 처음 정하는 계획·방법, 사용자나 팀이 스스로 고친 계획·방법·내용은 changes가 아니다 (그건 경험 카드다).
   예) 공지로 분량이 10장 → 8장 = changes / 피드백을 받고 3장을 그래프로 바꿈 = 경험 카드 / 문항별로 쓸 경험을 처음 배정함 = changes 아님
 - 없으면 빈 배열. kind는 "합주 일정 변경" 같은 이름, title·desc는 각각 두 줄("\\n"), action은 버튼 글자.
+- draft: action 버튼을 누르면 보여 줄 글. 사용자가 복사해서 그대로 보내거나 쓸 수 있게 완성된 글로 쓴다.
+  action이 답하기·알리기면 그 대화방에 보낼 답장 (해요체, 2~3문장, 사용자가 직접 보내는 말투). 조정안·준비 목록·검토 내용이면 "- "로 시작하는 줄 3~5개.
+  기록에 있는 사실(바뀐 시간·장소·분량)만 쓰고, 기록에 없는 사용자 사정은 지어내지 말고 고를 말을 대괄호로 남긴다.
+  예) "7시로 바뀐 거 확인했어요! 토요일 합주 [참석할게요 / 이번엔 어려워요]." — 대괄호 밖에도 "~입니다"를 쓰지 않고 해요체로.
 
 steps (타임라인): 이 프로젝트의 단계 5~6개. label은 2~4자씩 두 줄("곡\\n선정"), 지금 단계 하나만 current이고 current에 지금 하는 일을 두 줄로.
   current는 가장 최근 기록에서 하고 있는 단계다. 기록에서 끝났다고 말한 단계는 done으로 두고 다음 단계를 current로.
@@ -83,7 +87,7 @@ const SCHEMA = OBJ({
       recordIds: ARR(S()),
     }),
   ),
-  changes: ARR(OBJ({ kind: S(), title: S(), desc: S(), action: S() })),
+  changes: ARR(OBJ({ kind: S(), title: S(), desc: S(), action: S(), draft: S("버튼을 누르면 보여 줄 완성된 글") })),
   steps: ARR(OBJ({ label: S(), state: { type: "STRING", enum: ["done", "current", "todo"] }, current: S() }, ["label", "state"])),
   insight: OBJ({ title: S(), desc: S() }),
 });

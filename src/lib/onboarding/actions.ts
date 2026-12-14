@@ -95,7 +95,7 @@ export async function digestNewProjects(
   if (!user) return fail("login", "로그인이 필요해요");
 
   const supabase = await createClient();
-  const { data: mine, error } = await supabase.from("projects").select("id, name, goal, steps").in("id", projectIds.slice(0, 10));
+  const { data: mine, error } = await supabase.from("projects").select("id, name, goal, steps, steps_edited_at").in("id", projectIds.slice(0, 10));
   if (error) return caught(error);
   if (!mine.length) return fail("not-found", "프로젝트를 찾지 못했어요");
 
