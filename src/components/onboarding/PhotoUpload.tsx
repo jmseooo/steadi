@@ -30,12 +30,18 @@ export default function PhotoUpload({ onCancel, onSaved }: { onCancel: () => voi
 
   const add = (list: FileList | null) => {
     if (!list) return;
-    setError("");
-    const images = [...list].filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
-    if (images.length < list.length) setError("사진 파일만 올릴 수 있어요.");
+    // HEIC(아이폰 원본)는 크롬 등에서 줄이지 못해 올리기에서 실패한다 → 고를 때 미리 빼고 알려 준다.
+    // 아이폰 사파리는 고를 때 JPEG로 바꿔 주므로 accept는 image/* 그대로 둔다
+    const all = [...list];
+    const heic = all.filter(isHeic);
+    const images = all.filter((f) => f.type.startsWith("image/") && !isHeic(f));
+    const notes: string[] = [];
+    if (heic.length) notes.push(`HEIC 사진 ${heic.length}장은 아직 못 올려요. JPEG로 바꿔서 올려 주세요.`);
+    if (images.length + heic.length < all.length) notes.push("사진 파일만 올릴 수 있어요.");
     const fresh = images.filter((f) => !photos.some((p) => p.key === `${f.name}-${f.size}-${f.lastModified}`));
     const room = PHOTO_MAX_COUNT - photos.length;
-    if (fresh.length > room) setError(`한 번에 ${PHOTO_MAX_COUNT}장까지 올릴 수 있어요.`);
+    if (fresh.length > room) notes.push(`한 번에 ${PHOTO_MAX_COUNT}장까지 올릴 수 있어요.`);
+    setError(notes.join(" "));
     const next = fresh.slice(0, Math.max(0, room)).map((file) => {
       const preview = URL.createObjectURL(file);
       previews.current.push(preview);
@@ -171,6 +177,8 @@ export default function PhotoUpload({ onCancel, onSaved }: { onCancel: () => voi
 }
 
 // 사진 고르기: 눌러서 고르거나 끌어다 놓기. 사진을 고른 뒤에는 낮게 줄여 목록 자리를 남긴다
+const isHeic = (f: File) => /hei[cf]/i.test(f.type) || /\.hei[cf]$/i.test(f.name);
+
 function DropZone({ compact, disabled, onAdd }: { compact: boolean; disabled: boolean; onAdd: (list: FileList | null) => void }) {
   const [over, setOver] = useState(false);
   const drop = (e: DragEvent) => {
