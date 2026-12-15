@@ -57,12 +57,12 @@ export type Change = { id: string; project: string; kind: string; title: string;
 
 // 주요 변경 사항. "캠페인 타깃" 카드는 Figma 태그가 자기소개서였지만 내용·필터 개수(마케팅 공모전 2, 자기소개서 1)에 맞춰 마케팅 공모전으로
 export const CHANGES: Change[] = [
-  { id: "rehearsal-time", project: "blue", kind: "합주 일정 변경", title: "다음 합주는\n오후 7시에 시작해요", desc: "기존 오후 6시에서\n한 시간 늦춰졌어요", action: "참석 여부 답하기" },
-  { id: "deadline", project: "orange", kind: "접수 일정 변경", title: "지원 마감이\n사흘 미뤄졌어요", desc: "남은 문항과 검토 시간을 반영해\n작성 일정 조정안을 준비했어요", action: "일정 조정안 보기" },
-  { id: "target", project: "pink", kind: "타깃 변경", title: "캠페인 타깃이\n대학생으로 좁혀졌어요", desc: "기존 메시지에서\n검토할 부분을 정리했어요", action: "검토 내용 보기" },
-  { id: "pages", project: "pink", kind: "제출 분량 변경", title: "제안서를 15장 이내로\n줄여야 해요", desc: "현재 18장인 구성에서\n합칠 수 있는 내용을 정리했어요", action: "축약안 검토하기" },
-  { id: "venue", project: "blue", kind: "리허설 장소 변경", title: "리허설 장소가\n학생회관 무대로 바뀌었어요", desc: "새 장소에서 확인할 장비와\n이동 준비를 정리했어요", action: "준비 목록 보기" },
-  { id: "show-time", project: "blue", kind: "공연 시간 변경", title: "공연 시간이\n20분으로 줄었어요", desc: "기존 곡 구성에서 5분을 줄일\n조정안을 준비했어요", action: "곡 구성안 보기" },
+  { id: "rehearsal-time", project: "blue", kind: "합주 일정 변경", title: "다음 합주는\n오후 7시에 시작해요", desc: "기존 오후 6시에서\n한 시간 늦춰졌어요", action: "참석 여부 답하기", draft: "7시로 바뀐 거 확인했어요! 토요일 합주 [참석할게요 / 이번엔 어려워요]." },
+  { id: "deadline", project: "orange", kind: "접수 일정 변경", title: "지원 마감이\n사흘 미뤄졌어요", desc: "남은 문항과 검토 시간을 반영해\n작성 일정 조정안을 준비했어요", action: "일정 조정안 보기", draft: "- 마감이 사흘 미뤄져 남은 2문항을 하루씩 나눠 써요\n- 하루는 전체 문항을 소리 내 읽으며 검토해요\n- 마지막 날은 분량·맞춤법만 확인하고 제출해요" },
+  { id: "target", project: "pink", kind: "타깃 변경", title: "캠페인 타깃이\n대학생으로 좁혀졌어요", desc: "기존 메시지에서\n검토할 부분을 정리했어요", action: "검토 내용 보기", draft: "- 첫 화면 문구를 대학생이 자주 쓰는 말로 바꿔요\n- 직장인 사례 2개를 캠퍼스 사례로 바꿔요\n- 할인 혜택을 학생증 인증 기준으로 다시 써요" },
+  { id: "pages", project: "pink", kind: "제출 분량 변경", title: "제안서를 15장 이내로\n줄여야 해요", desc: "현재 18장인 구성에서\n합칠 수 있는 내용을 정리했어요", action: "축약안 검토하기", draft: "- 3~4장 시장 분석을 한 장 표로 합쳐요\n- 8장 사례 중 가장 약한 하나를 빼요\n- 부록으로 옮길 수 있는 세부 일정 1장을 옮겨요" },
+  { id: "venue", project: "blue", kind: "리허설 장소 변경", title: "리허설 장소가\n학생회관 무대로 바뀌었어요", desc: "새 장소에서 확인할 장비와\n이동 준비를 정리했어요", action: "준비 목록 보기", draft: "- 학생회관 무대 콘센트 위치와 개수 확인\n- 드럼 세트 대여 여부를 학생회에 문의\n- 동아리방에서 무대까지 장비 옮길 사람 3명 정하기" },
+  { id: "show-time", project: "blue", kind: "공연 시간 변경", title: "공연 시간이\n20분으로 줄었어요", desc: "기존 곡 구성에서 5분을 줄일\n조정안을 준비했어요", action: "곡 구성안 보기", draft: "- 두 번째 곡 간주를 한 번만 연주해요\n- 곡 사이 멘트를 1분 안으로 줄여요\n- 마지막 곡 반복 후렴을 한 번 줄여요" },
 ];
 
 // manual: 스테디가 스스로 한 일 ("이어지는 경험 N개를 찾았어요" — 새벽 배치). 화면 이름은 "스테디"
