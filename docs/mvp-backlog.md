@@ -177,7 +177,7 @@
   - [x] **다현** 로그아웃·회원 탈퇴 확인 창 (시안: 430×280, 취소·확인) — PR #14 (`feat/logout-confirm`)
   - [x] **민서** 회원 탈퇴 실제 삭제: `src/lib/account/actions.ts`의 `withdrawAccount` (auth.users 삭제 → cascade, 사진 파일, signOut 후 /onboarding)
   - [x] **민서** 006 (`supabase/mvp/006_steps_edit_change_draft.sql`, 실행함): `projects.steps_edited_at` — 값이 있으면 새벽 정리가 타임라인을 덮어쓰지 않음 · `changes.draft` — 버튼을 누르면 보여 줄 글(답장 초안·조정안·준비 목록), 새벽 AI가 같이 씀, 홈 `Change.draft`로 읽힘. 시험: 고친 프로젝트 steps 그대로·안 고친 건 바뀜, 초안 "7시로 바뀐 거 확인했어요! 토요일 합주 [참석할게요 / 이번엔 어려워요]." (2026-12-14, PR #21 댓글)
-  - [ ] **다현** 타임라인 단계 직접 고치기 화면 + 저장 (`steps`와 `steps_edited_at = now()`를 같이)
+  - [x] **다현** 타임라인 단계 직접 고치기 화면 + 저장 (`steps`와 `steps_edited_at = now()`를 같이). 프로젝트 상세 진행 단계 옆 연필(단계 없으면 "타임라인 만들기") → 이름·순서·더하기·빼기·지금 단계 고르기, `src/lib/projects/actions.ts` `saveProjectSteps` (2026-12-16)
   - [ ] **다현** 변경 카드 버튼 → 초안 복사 창 (`draft`가 비어 있으면 버튼 숨김 — 예전 카드)
 
 ## 같이
