@@ -771,7 +771,9 @@ function DigestScreen({
   // 부모가 다시 그려질 때마다 새 배열이 와도 정리를 다시 시작하지 않게 처음 목록을 고정한다
   const [list] = useState(projects);
   const [stage, setStage] = useState(0);
-  const [failed, setFailed] = useState(0);
+  // 정리하지 못해 내일 아침(새벽 배치)으로 미룬 프로젝트 id
+  const [failedIds, setFailedIds] = useState<string[]>([]);
+  const failed = failedIds.length;
   const stopped = useRef(false); // 건너뛰기
 
   useEffect(() => {
@@ -786,7 +788,7 @@ function DigestScreen({
         const r = await digestNewProjects([p.id]).catch(() => null);
         if (halted()) return;
         const status = r?.ok ? r.results[0]?.status : "error";
-        if (status === "busy" || status === "error" || !status) setFailed((n) => n + 1);
+        if (status === "busy" || status === "error" || !status) setFailedIds((ids) => [...ids, p.id]);
         setStage(i + 1);
       }
     })();
@@ -804,7 +806,8 @@ function DigestScreen({
 
   return (
     <ProgressScreen
-      titles={[...list.map(() => "프로젝트마다 첫 경험을 정리하고 있어요"), "첫 경험을 정리했어요"]}
+      // 마지막 제목: 하나도 정리하지 못했으면 "정리했어요" 대신 미뤘다고
+      titles={[...list.map(() => "프로젝트마다 첫 경험을 정리하고 있어요"), later === "all" ? "첫 정리를 내일 아침으로 미뤘어요" : "첫 경험을 정리했어요"]}
       desc={
         later === "all"
           ? "프로젝트는 내일 아침에 정리해 둘게요."
@@ -812,7 +815,12 @@ function DigestScreen({
             ? "일부 프로젝트는 내일 아침에 정리해 둘게요."
           : `프로젝트 하나에 15초쯤 걸려요.\n정리가 끝나면 홈에서 바로 볼 수 있어요.`
       }
-      steps={list.map((p) => ({ pending: `${p.name} 정리`, active: `${p.name} 정리 중`, done: `${p.name} 정리 완료!` }))}
+      // 정리에 실패한 프로젝트는 "완료!" 대신 내일 아침으로 미뤘다고 보여 준다
+      steps={list.map((p) => ({
+        pending: `${p.name} 정리`,
+        active: `${p.name} 정리 중`,
+        done: failedIds.includes(p.id) ? `${p.name} 정리는 내일 아침에` : `${p.name} 정리 완료!`,
+      }))}
       stage={stage}
       cancelLabel="건너뛰기"
       onCancel={skip}
