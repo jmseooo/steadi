@@ -46,6 +46,20 @@ export const FIND_PROGRESS = {
   ],
 };
 
+// 로그인한 실제 사용자: 연결은 서비스 목록에서 이미 끝났으니 "가져온 기록"을 읽는 단계로 (시연 문구는 위 그대로)
+export const LIVE_FIND_PROGRESS = {
+  titles: [
+    "가져온 기록에서 프로젝트를 찾고 있어요",
+    "가져온 기록에서 프로젝트를 찾고 있어요",
+    "가져온 기록에서 프로젝트를 찾고 있어요",
+    "가져온 기록에서 프로젝트를 찾았어요",
+  ],
+  steps: [
+    { pending: "가져온 기록 읽기", active: "가져온 기록 읽는 중", done: "가져온 기록 읽기 완료!" },
+    ...FIND_PROGRESS.steps.slice(1),
+  ],
+};
+
 export type FoundProject = {
   id: string;
   name: string;
