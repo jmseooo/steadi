@@ -216,7 +216,8 @@ export default function Onboarding({ debug = {}, live }: { debug?: OnboardingDeb
     const keys = ["notion", "pages", "saved"].filter((k) => url.searchParams.has(k));
     if (!keys.length) return;
     keys.forEach((k) => url.searchParams.delete(k));
-    window.history.replaceState(window.history.state, "", url.pathname + url.search);
+    // 첫 인자는 null: Next의 상태(__NA)를 넘기면 Next가 자기 변경으로 보고 라우터 주소를 안 바꿔, 서버 액션·새로고침이 옛 주소로 간다
+    window.history.replaceState(null, "", url.pathname + url.search);
   }, [isLive]);
 
   // UT 기록: 단계마다 그때까지 고른 값을 남긴다
