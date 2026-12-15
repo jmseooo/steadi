@@ -20,6 +20,7 @@ import PhotoUpload from "./PhotoUpload";
 import {
   DEVICE_PROGRESS,
   FIND_PROGRESS,
+  LIVE_FIND_PROGRESS,
   FOUND_PROJECTS,
   GOAL_ORDER,
   METHODS,
@@ -203,8 +204,21 @@ export default function Onboarding({ debug = {}, live }: { debug?: OnboardingDeb
     if (goalIndex + 1 < goalProjects.length) setGoalIndex(goalIndex + 1);
     else setStep(afterGoals);
   }, [goalIndex, goalProjects.length, afterGoals]);
-  // 첫 정리에서 다 못 한 프로젝트가 있는지 (완료 화면 안내 문구)
-  const [digestPartial, setDigestPartial] = useState(false);
+  // 첫 정리에서 내일 아침으로 미룬 프로젝트: 없음·일부·전부 (완료 화면 안내 문구)
+  const [digestLater, setDigestLater] = useState<DigestLater>("none");
+
+  // 노션 연결 결과(?notion=ok&pages=&saved=)는 서비스 목록에서 한 번 보여 줬으면 주소에서 뺀다.
+  // 남겨 두면 중간에 새로고침할 때 같은 안내가 다시 뜬다. step=service는 남겨 새로고침하면 서비스 목록부터
+  const isLive = Boolean(live);
+  useEffect(() => {
+    if (!isLive) return;
+    const url = new URL(window.location.href);
+    const keys = ["notion", "pages", "saved"].filter((k) => url.searchParams.has(k));
+    if (!keys.length) return;
+    keys.forEach((k) => url.searchParams.delete(k));
+    // 첫 인자는 null: Next의 상태(__NA)를 넘기면 Next가 자기 변경으로 보고 라우터 주소를 안 바꿔, 서버 액션·새로고침이 옛 주소로 간다
+    window.history.replaceState(null, "", url.pathname + url.search);
+  }, [isLive]);
 
   // UT 기록: 단계마다 그때까지 고른 값을 남긴다
   useEffect(() => {
@@ -377,9 +391,10 @@ export default function Onboarding({ debug = {}, live }: { debug?: OnboardingDeb
         step === "finding" && (
           <ProgressScreen
             key="finding"
-            titles={FIND_PROGRESS.titles}
+            titles={(live ? LIVE_FIND_PROGRESS : FIND_PROGRESS).titles}
             desc={findDesc}
-            steps={FIND_PROGRESS.steps}
+            steps={(live ? LIVE_FIND_PROGRESS : FIND_PROGRESS).steps}
+            cancelLabel={live ? "찾기 중단하기" : undefined}
             hold={live && found?.status !== "ok"}
             onCancel={() => setStep("service")}
             onDone={() => setStep("found")}
@@ -424,8 +439,8 @@ export default function Onboarding({ debug = {}, live }: { debug?: OnboardingDeb
         <DigestScreen
           projects={goalProjects}
           onWorking={setProgressWorking}
-          onDone={(partial) => {
-            setDigestPartial(partial);
+          onDone={(later) => {
+            setDigestLater(later);
             setStep("done");
           }}
         />
@@ -439,11 +454,13 @@ export default function Onboarding({ debug = {}, live }: { debug?: OnboardingDeb
         >
           <Heading
             title={`프로젝트 ${goalProjects.length}개를 만들었어요`}
-            desc={
-              digestPartial
-                ? "확인한 목표를 각 프로젝트에 반영했어요.\n일부 프로젝트의 경험은 내일 아침에 정리해 둘게요."
-                : "확인한 목표를 각 프로젝트에 반영했어요.\n이제 스테디와 함께 시작해봐요."
-            }
+            desc={`확인한 목표를 ${goalProjects.length > 1 ? "각 " : ""}프로젝트에 반영했어요.\n${
+              digestLater === "all"
+                ? "프로젝트의 경험은 내일 아침에 정리해 둘게요."
+                : digestLater === "some"
+                  ? "일부 프로젝트의 경험은 내일 아침에 정리해 둘게요."
+                  : "이제 스테디와 함께 시작해봐요."
+            }`}
           />
           <ul className="mt-[50px] flex justify-end gap-[30px]">
             {goalProjects.map((p) => (
@@ -739,6 +756,9 @@ const DIGEST_GAP_MS = 3000; // 프로젝트 사이 간격 (Gemini 무료 등급 
  * 실패(AI 바쁨 등)해도 다음 프로젝트로 넘어가고, 못 한 건 새벽 배치가 다시 정리한다 → 완료 화면에 한 줄 안내.
  * 건너뛰기 = 남은 프로젝트를 새벽 배치에 맡기고 바로 완료.
  */
+/** 첫 정리에서 내일 아침(새벽 배치)으로 미룬 프로젝트: 없음·일부·전부 */
+type DigestLater = "none" | "some" | "all";
+
 function DigestScreen({
   projects,
   onWorking,
@@ -746,12 +766,14 @@ function DigestScreen({
 }: {
   projects: FoundProject[];
   onWorking: (working: boolean) => void;
-  onDone: (partial: boolean) => void;
+  onDone: (later: DigestLater) => void;
 }) {
   // 부모가 다시 그려질 때마다 새 배열이 와도 정리를 다시 시작하지 않게 처음 목록을 고정한다
   const [list] = useState(projects);
   const [stage, setStage] = useState(0);
-  const [failed, setFailed] = useState(0);
+  // 정리하지 못해 내일 아침(새벽 배치)으로 미룬 프로젝트 id
+  const [failedIds, setFailedIds] = useState<string[]>([]);
+  const failed = failedIds.length;
   const stopped = useRef(false); // 건너뛰기
 
   useEffect(() => {
@@ -766,7 +788,7 @@ function DigestScreen({
         const r = await digestNewProjects([p.id]).catch(() => null);
         if (halted()) return;
         const status = r?.ok ? r.results[0]?.status : "error";
-        if (status === "busy" || status === "error" || !status) setFailed((n) => n + 1);
+        if (status === "busy" || status === "error" || !status) setFailedIds((ids) => [...ids, p.id]);
         setStage(i + 1);
       }
     })();
@@ -775,25 +797,34 @@ function DigestScreen({
     };
   }, [list]);
 
+  // 건너뛰기: 아직 하나도 못 끝냈으면 전부, 아니면 남은 것만 내일 아침으로
   const skip = () => {
     stopped.current = true;
-    onDone(true);
+    onDone(stage - failed <= 0 ? "all" : "some");
   };
-  const partial = failed > 0;
+  const later: DigestLater = failed === 0 ? "none" : failed >= list.length ? "all" : "some";
 
   return (
     <ProgressScreen
-      titles={[...list.map(() => "프로젝트마다 첫 경험을 정리하고 있어요"), "첫 경험을 정리했어요"]}
+      // 마지막 제목: 하나도 정리하지 못했으면 "정리했어요" 대신 미뤘다고
+      titles={[...list.map(() => "프로젝트마다 첫 경험을 정리하고 있어요"), later === "all" ? "첫 정리를 내일 아침으로 미뤘어요" : "첫 경험을 정리했어요"]}
       desc={
-        partial
-          ? "일부 프로젝트는 내일 아침에 정리해 둘게요."
+        later === "all"
+          ? "프로젝트는 내일 아침에 정리해 둘게요."
+          : later === "some"
+            ? "일부 프로젝트는 내일 아침에 정리해 둘게요."
           : `프로젝트 하나에 15초쯤 걸려요.\n정리가 끝나면 홈에서 바로 볼 수 있어요.`
       }
-      steps={list.map((p) => ({ pending: `${p.name} 정리`, active: `${p.name} 정리 중`, done: `${p.name} 정리 완료!` }))}
+      // 정리에 실패한 프로젝트는 "완료!" 대신 내일 아침으로 미뤘다고 보여 준다
+      steps={list.map((p) => ({
+        pending: `${p.name} 정리`,
+        active: `${p.name} 정리 중`,
+        done: failedIds.includes(p.id) ? `${p.name} 정리는 내일 아침에` : `${p.name} 정리 완료!`,
+      }))}
       stage={stage}
       cancelLabel="건너뛰기"
       onCancel={skip}
-      onDone={() => onDone(partial)}
+      onDone={() => onDone(later)}
       onWorking={onWorking}
     />
   );

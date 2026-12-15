@@ -35,7 +35,8 @@ export default function SyncNotice() {
     const found = readNotice(url.searchParams);
     if (!found) return;
     for (const k of ["notion", "pages", "saved", "reason"]) url.searchParams.delete(k);
-    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    // 첫 인자는 null: Next의 상태(__NA)를 넘기면 Next가 자기 변경으로 보고 라우터 주소를 안 바꾼다 (router.refresh 때 안내가 다시 뜰 수 있음)
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
     // 주소를 읽은 결과를 한 번 화면에 옮긴다 (외부 값 동기화)
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setNotice(found);
