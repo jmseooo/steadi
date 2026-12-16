@@ -10,6 +10,7 @@ import FolderArt from "../FolderArt";
 import { ConnectedCard, ExperienceCard, type ConnectedCardData, type ExperienceCardData } from "./Cards";
 import type { DetailTheme, ProjectDetailData, Step } from "./data";
 import ExperienceModal from "./ExperienceModal";
+import StepsEditor from "./StepsEditor";
 
 const TABS = ["경험 모음", "성장의 순간", "피드백", "제안 카드"] as const;
 const VIEWS = ["연결된 경험 카드", "경험 카드"] as const;
@@ -27,6 +28,10 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
   const [opened, setOpened] = useState<ExperienceCardData | null>(null);
   const [archived, setArchived] = useState<string[]>([]);
   const closeModal = useCallback(() => setOpened(null), []);
+  // 타임라인: 고쳐서 저장하면 새로고침 없이 바로 바뀐다
+  const [steps, setSteps] = useState(project.steps);
+  const [editing, setEditing] = useState(false);
+  const closeEditor = useCallback(() => setEditing(false), []);
   const hasCards = project.bundles.connected.count > 0 || project.bundles.experience.count > 0;
   const selectTab = (t: (typeof TABS)[number]) => {
     setTab(t);
@@ -42,7 +47,29 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
         <div className="mt-[21px] flex justify-between gap-[45px] max-xl:flex-col">
           <div className="flex flex-col gap-[28px] pt-[28px]">
             <Header project={project} />
-            <Steps steps={project.steps} theme={project.theme} />
+            <div className="flex items-center gap-[12px]">
+              {steps.length > 0 && <Steps steps={steps} theme={project.theme} />}
+              <button
+                type="button"
+                aria-label={steps.length > 0 ? "타임라인 고치기" : undefined}
+                onClick={() => setEditing(true)}
+                className={steps.length > 0 ? "size-[20px] shrink-0" : "flex h-[38px] items-center gap-[6px] rounded-[20px] bg-white pr-[14px] pl-[10px] text-[14px] leading-[19.6px] font-medium text-ink-sub"}
+              >
+                <Image src="/assets/btn-edit.png" alt="" width={20} height={20} />
+                {steps.length === 0 && "타임라인 만들기"}
+              </button>
+            </div>
+            {editing && (
+              <StepsEditor
+                projectId={project.id}
+                steps={steps}
+                onClose={closeEditor}
+                onSaved={(next) => {
+                  setSteps(next);
+                  setEditing(false);
+                }}
+              />
+            )}
           </div>
           <Insight insight={project.insight} theme={project.theme} />
         </div>
