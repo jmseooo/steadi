@@ -56,12 +56,14 @@ function isOnboarded() {
 
 const noop = () => () => {};
 
-// 온보딩을 안 거친 채 다른 화면에 들어오면 /onboarding으로 보낸다
-export default function OnboardingGate({ children }: { children: ReactNode }) {
+// 온보딩을 안 거친 채 다른 화면에 들어오면 /onboarding으로 보낸다 (로그인 안 한 시연만).
+// 로그인한 사용자는 막지 않는다: 새로고침·카톡이나 노션 링크로 특정 화면에 바로 들어와도 그 화면이 열린다
+export default function OnboardingGate({ loggedIn, children }: { loggedIn: boolean; children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   // 온보딩 자신과, 주소로 바로 보는 화면(성장 > 연결된 경험 자세히 보기, UT 관리자, 개발용 미리보기)은 온보딩 없이 연다
   const exempt =
+    loggedIn ||
     pathname.startsWith("/onboarding") ||
     pathname.startsWith("/growth/connected") ||
     pathname.startsWith("/admin") ||

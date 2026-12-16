@@ -16,7 +16,7 @@ export type Live =
   | "nightly";
 export type Step = { title: string; desc: string; parts: Part[]; live: Live };
 
-export const UPDATED = "2026-12-14";
+export const UPDATED = "2026-12-16";
 
 export const FLOW: Step[] = [
   {
@@ -38,7 +38,7 @@ export const FLOW: Step[] = [
       { label: "카톡 올리기 화면", who: "다현", state: "done" },
       { label: "카톡 파서", who: "제나", state: "doing", note: "PR #1 — 아이폰·맥 형식 받음" },
       { label: "카톡 저장·동의", who: "제나", state: "todo", note: "saveKakaoFiles" },
-      { label: "사진 화면·올리기", who: "다현·윤진", state: "done" },
+      { label: "사진 화면·올리기", who: "다현·윤진", state: "done", note: "HEIC는 고를 때 걸러 냄 (#25)" },
       { label: "사진 동의 저장", who: "제나", state: "todo", note: "savePhotoConsent" },
       { label: "AI 대화 파서", who: "윤진", state: "doing", note: "PR #18" },
       { label: "구글 캘린더", who: "윤진", state: "todo" },
@@ -72,8 +72,8 @@ export const FLOW: Step[] = [
     parts: [
       { label: "홈·프로젝트·커넥션·성장", who: "민서·다현", state: "done" },
       { label: "빈 화면·로딩·오류", who: "다현", state: "done" },
-      { label: "타임라인 직접 고치기", who: "다현", state: "todo" },
-      { label: "변경 카드 초안 복사 창", who: "다현", state: "todo" },
+      { label: "타임라인 직접 고치기", who: "다현", state: "done" },
+      { label: "변경 카드 초안 복사 창", who: "다현", state: "done" },
     ],
   },
   {

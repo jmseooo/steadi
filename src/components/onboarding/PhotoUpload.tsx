@@ -36,7 +36,7 @@ export default function PhotoUpload({ onCancel, onSaved }: { onCancel: () => voi
     const heic = all.filter(isHeic);
     const images = all.filter((f) => f.type.startsWith("image/") && !isHeic(f));
     const notes: string[] = [];
-    if (heic.length) notes.push(`HEIC 사진 ${heic.length}장은 아직 못 올려요. JPEG로 바꿔서 올려 주세요.`);
+    if (heic.length) notes.push(`HEIC 사진 ${heic.length}장은 아직 못 올려요. JPEG로 바꿔서 올려 주세요. 아이폰은 사진 보관함에서 고르면 자동으로 바뀌어요.`);
     if (images.length + heic.length < all.length) notes.push("사진 파일만 올릴 수 있어요.");
     const fresh = images.filter((f) => !photos.some((p) => p.key === `${f.name}-${f.size}-${f.lastModified}`));
     const room = PHOTO_MAX_COUNT - photos.length;
