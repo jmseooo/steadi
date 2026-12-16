@@ -4,6 +4,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { dismissChange } from "@/lib/home/actions";
 import FilterChips from "../FilterChips";
 import { toneColors } from "../projectColors";
+import DraftDialog from "./DraftDialog";
 import type { Change, HomeProjects } from "./data";
 
 // 주요 변경 사항 (Figma 100:2970): 프로젝트 필터 + 237×237 카드 3열. X를 누르면 카드를 닫고 개수도 줄어든다
@@ -80,6 +81,9 @@ export const Chip = ({ className = "", style, children }: { className?: string; 
 
 function ChangeCard({ change, project, onClose }: { change: Change; project: HomeProjects[string]; onClose: () => void }) {
   const color = toneColors(project.tone);
+  const [open, setOpen] = useState(false);
+  // 초안이 없는 카드(006 전에 만든 예전 카드)는 눌러도 보여 줄 게 없어서 버튼을 숨긴다
+  const draft = change.draft?.trim() ?? "";
   return (
     <article className="relative h-[237px] rounded-[24px] bg-white">
       <div className="absolute top-[20px] left-[20px] flex gap-[5px]">
@@ -103,8 +107,10 @@ function ChangeCard({ change, project, onClose }: { change: Change; project: Hom
         <p className="text-[13px] leading-[18.2px] whitespace-pre-line text-ink-muted">{change.desc}</p>
       </div>
 
+      {draft && (
       <button
         type="button"
+        onClick={() => setOpen(true)}
         className="absolute right-[20px] bottom-[20px] flex h-[38px] items-center gap-[8px] rounded-[20px] bg-canvas px-[14px] text-[14px] leading-[19.6px] font-medium text-ink-sub"
       >
         {change.action}
@@ -112,6 +118,8 @@ function ChangeCard({ change, project, onClose }: { change: Change; project: Hom
           <path d="M0.75 0.75L5 5L0.75 9.25" stroke="#B9BBC0" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
+      )}
+      {open && <DraftDialog title={change.action} project={project.name} draft={draft} onClose={() => setOpen(false)} />}
     </article>
   );
 }
